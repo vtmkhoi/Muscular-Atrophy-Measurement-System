@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 560" width="1100" height="560" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="560" rx="16" fill="#f8fafc" stroke="#d5dde8"/>
+  <text x="550" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">EIM signal chain (baseline architecture)</text>
+
+  <!-- legend -->
+  <g font-size="12" fill="#334155">
+    <rect x="360" y="52" width="16" height="12" rx="3" fill="#dbeafe" stroke="#1d4ed8"/><text x="382" y="63">Board 2 · EIM module</text>
+    <rect x="530" y="52" width="16" height="12" rx="3" fill="#ffedd5" stroke="#c2410c"/><text x="552" y="63">Board 1 · PSU + MCU</text>
+    <rect x="705" y="52" width="16" height="12" rx="3" fill="#fde7d3" stroke="#a16207"/><text x="727" y="63">Subject / tissue</text>
+  </g>
+
+  <text x="30" y="96" font-size="13" font-weight="700" fill="#1d4ed8">① STIMULUS PATH · generate a clean sine, force a constant current</text>
+
+  <!-- Row A: stimulus -->
+  <g font-size="13" text-anchor="middle">
+    <g>
+      <rect x="30" y="108" width="150" height="86" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+      <text x="105" y="136" font-weight="700" fill="#1e3a8a" font-size="15">AD9834</text>
+      <text x="105" y="156" fill="#1f2937">DDS · 28-bit NCO</text>
+      <text x="105" y="174" fill="#64748b" font-size="11.5">MCLK 48 MHz (XO)</text>
+    </g>
+    <g>
+      <rect x="205" y="108" width="150" height="86" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+      <text x="280" y="136" font-weight="700" fill="#1e3a8a" font-size="15">AD8130</text>
+      <text x="280" y="156" fill="#1f2937">Diff → single-ended</text>
+      <text x="280" y="174" fill="#64748b" font-size="11.5">IOUT/IOUTB → Vout</text>
+    </g>
+    <g>
+      <rect x="380" y="108" width="150" height="86" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+      <text x="455" y="136" font-weight="700" fill="#1e3a8a" font-size="15">AD8014</text>
+      <text x="455" y="156" fill="#1f2937">Buffer amplifier</text>
+      <text x="455" y="174" fill="#64748b" font-size="11.5">drives the filter</text>
+    </g>
+    <g>
+      <rect x="555" y="108" width="150" height="86" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+      <text x="630" y="136" font-weight="700" fill="#1e3a8a" font-size="15">Elliptic LPF</text>
+      <text x="630" y="156" fill="#1f2937">7th order · 4.5 MHz</text>
+      <text x="630" y="174" fill="#64748b" font-size="11.5">removes DDS images</text>
+    </g>
+    <g>
+      <rect x="730" y="108" width="150" height="86" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+      <text x="805" y="136" font-weight="700" fill="#1e3a8a" font-size="15">VCCS</text>
+      <text x="805" y="156" fill="#1f2937">AD8130 + AD8066</text>
+      <text x="805" y="174" fill="#64748b" font-size="11.5">~354 µA rms target</text>
+    </g>
+    <g>
+      <rect x="905" y="108" width="165" height="86" rx="10" fill="#fde7d3" stroke="#a16207" stroke-width="1.8"/>
+      <text x="987" y="136" font-weight="700" fill="#7c4a03" font-size="15">Tetrapolar</text>
+      <text x="987" y="156" fill="#1f2937">electrodes + tissue</text>
+      <text x="987" y="174" fill="#64748b" font-size="11.5">I+ / V+ / V− / I−</text>
+    </g>
+  </g>
+  <g stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)">
+    <path d="M180 151 L201 151"/><path d="M355 151 L376 151"/><path d="M530 151 L551 151"/>
+    <path d="M705 151 L726 151"/><path d="M880 151 L901 151"/>
+  </g>
+
+  <text x="100" y="262" font-size="13" font-weight="700" fill="#1d4ed8">② SENSE PATH · measure voltage and current, compare gain and phase</text>
+
+  <!-- Row B: sense -->
+  <g font-size="13" text-anchor="middle">
+    <rect x="905" y="274" width="165" height="86" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+    <text x="987" y="301" font-weight="700" fill="#1e3a8a" font-size="15">V-sense</text>
+    <text x="987" y="321" fill="#1f2937">AD8066 buffers</text>
+    <text x="987" y="339" fill="#1f2937">→ AD8130 diff amp</text>
+
+    <rect x="730" y="274" width="150" height="86" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+    <text x="805" y="301" font-weight="700" fill="#1e3a8a" font-size="15">I-sense</text>
+    <text x="805" y="321" fill="#1f2937">shunt resistor</text>
+    <text x="805" y="339" fill="#1f2937">→ AD8130 diff amp</text>
+  </g>
+  <!-- tissue to V-sense -->
+  <path d="M987 194 L987 270" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <text x="995" y="236" font-size="11.5" fill="#64748b">V+ / V−</text>
+  <!-- VCCS to I-sense -->
+  <path d="M805 194 L805 270" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <text x="813" y="236" font-size="11.5" fill="#64748b">I (shunt)</text>
+
+  <!-- Row C -->
+  <g font-size="13" text-anchor="middle">
+    <rect x="790" y="420" width="200" height="86" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+    <text x="890" y="447" font-weight="700" fill="#1e3a8a" font-size="15">DET_BUFFER</text>
+    <text x="890" y="467" fill="#1f2937">AD8066 buffer</text>
+    <text x="890" y="485" fill="#64748b" font-size="11.5">feeds AD8302 inputs</text>
+
+    <rect x="555" y="420" width="150" height="86" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+    <text x="630" y="447" font-weight="700" fill="#1e3a8a" font-size="15">AD8302</text>
+    <text x="630" y="467" fill="#1f2937">Gain / phase detector</text>
+    <text x="630" y="485" fill="#64748b" font-size="11.5">VMAG · VPHS (0–1.8 V)</text>
+
+    <rect x="330" y="420" width="150" height="86" rx="10" fill="#ffedd5" stroke="#c2410c" stroke-width="1.8"/>
+    <text x="405" y="447" font-weight="700" fill="#9a3412" font-size="15">ADS1115</text>
+    <text x="405" y="467" fill="#1f2937">16-bit ADC · I²C</text>
+    <text x="405" y="485" fill="#64748b" font-size="11.5">62.5 µV/LSB @ ±2.048 V</text>
+
+    <rect x="105" y="420" width="150" height="86" rx="10" fill="#ffedd5" stroke="#c2410c" stroke-width="1.8"/>
+    <text x="180" y="447" font-weight="700" fill="#9a3412" font-size="15">ESP32-S3</text>
+    <text x="180" y="467" fill="#1f2937">TRC calibration</text>
+    <text x="180" y="485" fill="#64748b" font-size="11.5">Z, θ → Wi-Fi / BLE</text>
+  </g>
+  <!-- arrows to DET_BUFFER -->
+  <g stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)">
+    <path d="M805 360 C 805 395 850 395 850 416"/>
+    <path d="M987 360 C 987 395 930 395 930 416"/>
+    <path d="M790 463 L709 463"/>
+    <path d="M555 463 L484 463"/>
+    <path d="M330 463 L259 463"/>
+  </g>
+  <text x="747" y="455" text-anchor="middle" font-size="11" fill="#64748b">V, I</text>
+    <text x="518" y="528" text-anchor="middle" font-size="11" fill="#64748b">← VMAG / VPHS</text>
+
+  <!-- J5 boundary -->
+  <line x1="518" y1="408" x2="518" y2="512" stroke="#c2410c" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="518" y="548" text-anchor="middle" font-size="12" font-weight="700" fill="#c2410c">J5 · 28-pin stack connector</text>
+
+  <!-- control path ESP32 -> DDS -->
+  <path d="M150 416 L150 372 L68 372 L68 198" stroke="#b45309" stroke-width="2" fill="none" stroke-dasharray="7 4" marker-end="url(#d)"/>
+  <text x="82" y="346" font-size="11.5" fill="#b45309">SPI control via J5</text>
+  <text x="82" y="362" font-size="11.5" fill="#b45309">FSYNC · SCLK · SDATA · FSELECT…</text>
+</svg>

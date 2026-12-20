@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 400" width="1100" height="400" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="1100" height="400" rx="16" fill="#f8fafc" stroke="#d5dde8"/>
+  <text x="550" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">Status and roadmap (as of Dec 2026)</text>
+
+  <!-- axis -->
+  <line x1="60" y1="92" x2="1040" y2="92" stroke="#94a3b8" stroke-width="3"/>
+  <g>
+    <circle cx="150" cy="92" r="11" fill="#2e7d32"/><text x="150" y="96" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">✓</text>
+    <circle cx="410" cy="92" r="11" fill="#2563eb"/><text x="410" y="96" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">●</text>
+    <circle cx="670" cy="92" r="11" fill="#d99a1b"/><text x="670" y="96" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">→</text>
+    <circle cx="930" cy="92" r="11" fill="#94a3b8"/><text x="930" y="96" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">◇</text>
+  </g>
+  <g font-size="14" font-weight="700" text-anchor="middle">
+    <text x="150" y="68" fill="#14532d">DONE</text>
+    <text x="410" y="68" fill="#1e3a8a">IN PROGRESS</text>
+    <text x="670" y="68" fill="#7a4b00">NEXT</text>
+    <text x="930" y="68" fill="#475569">LATER</text>
+  </g>
+
+  <!-- columns -->
+  <g font-size="13" fill="#1f2937">
+    <rect x="30" y="124" width="240" height="248" rx="12" fill="#e7f5ec" stroke="#2e7d32"/>
+    <text x="46" y="150" font-weight="700" fill="#14532d">Design</text>
+    <text x="46" y="174">• EIM schematic + 4-layer PCB</text>
+    <text x="46" y="194">  layout drawn (KiCad)</text>
+    <text x="46" y="218">• LTSpice: VCCS ≈ 352 µA rms</text>
+    <text x="46" y="238">  vs 354 µA target (&lt; 1 % error)</text>
+    <text x="46" y="262">• LTSpice: I-sense gain 1.003</text>
+    <text x="46" y="286">• Board 1 PSU + MCU design</text>
+    <text x="46" y="306">  (Rev 0.4 / 0.5), formulas rechecked</text>
+    <text x="46" y="330">• Final component order (Sep 2026)</text>
+    <text x="46" y="354">• J5 pinout locked to EIM schematic</text>
+
+    <rect x="290" y="124" width="240" height="248" rx="12" fill="#e8f0fe" stroke="#2563eb"/>
+    <text x="306" y="150" font-weight="700" fill="#1e3a8a">Closing the loop</text>
+    <text x="306" y="174">• LTSpice: full chain end-to-end</text>
+    <text x="306" y="194">  (V-sense buffer DC-OP issue)</text>
+    <text x="306" y="218">• Draw Board 1 in KiCad to</text>
+    <text x="306" y="238">  match J5 pinout</text>
+    <text x="306" y="262">• ADP5070 compensation values</text>
+    <text x="306" y="282">  (to tune on the bench)</text>
+    <text x="306" y="306">• BOM reconciliation (AD8066</text>
+    <text x="306" y="326">  vs AD8130 quantities)</text>
+
+    <rect x="550" y="124" width="240" height="248" rx="12" fill="#fff7e6" stroke="#d99a1b"/>
+    <text x="566" y="150" font-weight="700" fill="#7a4b00">Build and validate</text>
+    <text x="566" y="174">• Fabricate Board 1 (JLCPCB)</text>
+    <text x="566" y="198">• PSU bring-up: current-limited,</text>
+    <text x="566" y="218">  EIM board unplugged first</text>
+    <text x="566" y="242">• Verify rails, ripple, spurs</text>
+    <text x="566" y="266">• EIM bench test on known</text>
+    <text x="566" y="286">  R / RC loads</text>
+    <text x="566" y="310">• Firmware: DDS sweep, ADS1115,</text>
+    <text x="566" y="330">  3-reference calibration (TRC)</text>
+
+    <rect x="810" y="124" width="260" height="248" rx="12" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text x="826" y="150" font-weight="700" fill="#334155">Extend and defend</text>
+    <text x="826" y="174">• NIRS module hardware</text>
+    <text x="826" y="198">• Ultrasound (A-mode) module</text>
+    <text x="826" y="222">• Optional: ADC + FFT for full</text>
+    <text x="826" y="242">  complex impedance (R, X)</text>
+    <text x="826" y="266">• Human-subject work only after</text>
+    <text x="826" y="286">  isolation, safety review and</text>
+    <text x="826" y="306">  supervisor approval</text>
+    <text x="826" y="334" font-weight="700" fill="#0f172a">• Thesis defense: June 2027</text>
+  </g>
+</svg>
