@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAMS Board 1 PSU Rev 0.5</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: tài liệu kỹ thuật một cột, mục lục ngang, bảng cuộn ngang, mỗi phép tính là một khối công thức nền xám. */
+:root{
+  --paper:#f5f7f9; --panel:#ffffff; --ink:#15202b; --muted:#5a6773; --line:#d5dce2;
+  --accent:#0b6b8a; --accent-soft:#e1f0f5;
+  --red:#b42318; --red-soft:#fde8e6; --amber:#a35a00; --amber-soft:#fff0d9; --grey:#55606b; --grey-soft:#e8ecf0; --green:#1b6e3c; --green-soft:#e0f2e7;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#10171d; --panel:#172129; --ink:#e4eaef; --muted:#9aa8b4; --line:#2b3944;
+    --accent:#5cc0e0; --accent-soft:#16303a;
+    --red:#ff8a80; --red-soft:#3a1c1a; --amber:#ffb454; --amber-soft:#3a2a10; --grey:#a9b4be; --grey-soft:#232e37; --green:#6fd09a; --green-soft:#16301f;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#10171d; --panel:#172129; --ink:#e4eaef; --muted:#9aa8b4; --line:#2b3944;
+  --accent:#5cc0e0; --accent-soft:#16303a;
+  --red:#ff8a80; --red-soft:#3a1c1a; --amber:#ffb454; --amber-soft:#3a2a10; --grey:#a9b4be; --grey-soft:#232e37; --green:#6fd09a; --green-soft:#16301f;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.6}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:1.9rem;line-height:1.2;margin:0 0 6px;text-wrap:balance;font-weight:600}
+h2{font-size:1.3rem;margin:44px 0 10px;padding-top:14px;border-top:2px solid var(--ink);text-wrap:balance;font-weight:600}
+h3{font-size:1.05rem;margin:26px 0 6px;font-weight:600;color:var(--accent)}
+p{margin:8px 0;max-width:78ch}
+.meta{color:var(--muted);font-size:.9rem;margin:0 0 18px}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px 14px;margin:14px 0 6px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:6px;font-size:.9rem}
+nav.toc a{color:var(--accent);text-decoration:none}
+nav.toc a:hover{text-decoration:underline}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.verdict{background:var(--accent-soft);border-left:5px solid var(--accent);padding:14px 18px;border-radius:4px;margin:18px 0}
+.verdict p{max-width:none}
+.eq{font-family:var(--font-mono);font-size:.86rem;background:var(--grey-soft);border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:8px 0;overflow-x:auto;white-space:pre;line-height:1.55}
+.scroll{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.88rem;min-width:620px}
+th,td{padding:7px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--grey-soft);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--font-mono);font-size:.85rem}
+code{font-family:var(--font-mono);font-size:.86em;background:var(--grey-soft);padding:1px 5px;border-radius:3px}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.p-red{background:var(--red-soft);color:var(--red);border:1px solid var(--red)}
+.p-amb{background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber)}
+.p-gry{background:var(--grey-soft);color:var(--grey);border:1px solid var(--grey)}
+.p-grn{background:var(--green-soft);color:var(--green);border:1px solid var(--green)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.card b{display:block;margin-bottom:4px}
+.note{font-size:.88rem;color:var(--muted)}
+ul,ol{padding-left:22px;max-width:80ch}
+li{margin:3px 0}
+footer{margin-top:50px;font-size:.85rem;color:var(--muted)}
+img.schimg{display:block;width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;margin:10px 0}
+@media (max-width:520px){h1{font-size:1.5rem}.wrap{padding:18px 16px 60px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>MAMS Board 1 – Nguồn (PSU + MCU) Rev 0.5</h1>
+<p class="meta">Tính lại độc lập từ datasheet và <code>BOM_MAMS_Khoi.csv</code> (136 dòng) · 02/12/2026, hiệu chỉnh 15/12 và 20/12/2026 · thay thế phần tính toán của Rev 0.4, không thay netlist</p>
+
+<nav class="toc" aria-label="Mục lục">
+  <a href="#s0">0. Kết luận</a><a href="#s1">1. Ngân sách dòng</a><a href="#s2">2. Bảo vệ đầu vào</a><a href="#s3">3. Buck ADP2303</a><a href="#s4">4. ADP5070 ±6.5 V</a><a href="#s5">5. LC + LDO analog</a><a href="#s6">6. Rail 3.3 V</a><a href="#s7">7. Phổ nhiễu</a><a href="#s8">8. Sổ giả định</a><a href="#s9">9. Đối chiếu BOM</a><a href="#s10">10. Bench</a><a href="#s11">11. Nguồn</a><a href="#s12">12. Sơ đồ mạch</a>
+</nav>
+
+<h2 id="s0">0. Kết luận</h2>
+<div class="verdict">
+<p><b>Sơ đồ nguồn của bạn đã có ở Rev 0.4 trong project, và tính lại từ đầu cho cùng kết quả: topology, pin-level và giá trị linh kiện đều đứng vững.</b> Tôi không vẽ lại một sơ đồ khác. Bản này kiểm lại từng công thức bằng số liệu datasheet, thay các giả định bằng giá trị datasheet ở những chỗ có thể, và liệt kê rõ những chỗ datasheet không cung cấp số (xem mục 8) để không có giả định nào bị giấu.</p>
+<p>Không có lỗi 🔴. Có <b>5 thay đổi số liệu</b> so với Rev 0.4 và <b>6 mục 🟠</b> phải kiểm. Mục 🔴 "XO 75 MHz" của bản 02/12 đã <b>đóng</b> (xem hiệu chỉnh 15/12 bên dưới).</p>
+</div>
+
+<h3>Thay đổi so với Rev 0.4</h3>
+<div class="scroll"><table>
+<thead><tr><th>#</th><th>Hạng mục</th><th>Rev 0.4</th><th>Rev 0.5 (tính lại)</th><th>Hệ quả</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Dòng ESP32 dùng để chọn nguồn</td><td class="n">356 mA (đỉnh TX Wi-Fi)</td><td class="n">500 mA</td><td>Datasheet ESP32-S3-WROOM-1 yêu cầu nguồn ngoài cấp ≥ 0.5 A. 5V_SYS = <b>0.93–0.99 A</b> (Rev 0.4: 0.79 A). Vẫn là 33 % của 3 A của ADP2303.</td></tr>
+<tr><td>2</td><td>Dòng pin lớn nhất tại V<sub>IN</sub> = 8.52 V</td><td class="n">0.60 A</td><td class="n">0.64–0.68 A (η buck 85 %); 0.83 A (cận dưới η 70 %)</td><td>PPTC 0ZCH0110 (Ih 1.1 A @ 23 °C): giờ có bảng giảm dòng theo nhiệt, xem mục 2. Giữ nguyên F1.</td></tr>
+<tr><td>3</td><td>Vf diode trong công thức duty</td><td class="n">V<sub>D</sub> = 0.4 V (giả định)</td><td class="n">SK54A ≤ 0.55 V @ 5 A; DFLS240 ≤ 0.7 V @ 2 A</td><td>Duty ADP5070 đổi ≤ 3 điểm %. Không đổi quyết định nào. Nguồn là trang listing nhà phân phối, cần đối chiếu PDF (mục 8).</td></tr>
+<tr><td>4</td><td>Dải ngưỡng UVLO</td><td class="n">Tắt min 7.25 V</td><td class="n">Tắt min 7.18 V</td><td>Đã tính thêm dung sai R1 1 % và R2 0.1 %. Dư bootstrap còn 80 mV (xem 3.1). Vẫn đạt, nhưng mỏng hơn Rev 0.4 viết.</td></tr>
+<tr><td>5</td><td>Điều kiện ổn định vòng ADP5070</td><td class="n">C<sub>OUT</sub> hiệu dụng "12–18 µF" (giả định)</td><td class="n">C<sub>eff</sub> ≥ 6.5 µF (+) và ≥ 8.3 µF (−)</td><td>Thay giả định bằng điều kiện đạt/không đạt: 3×10 µF danh định phải còn ≥ 22 % và ≥ 28 % khi có DC-bias. Đo được bằng LCR (mục 10).</td></tr>
+</tbody></table></div>
+
+<h3>Hiệu chỉnh 15/12/2026 (đã đồng bộ vào bản này ngày 20/12)</h3>
+<div class="scroll"><table>
+<thead><tr><th>#</th><th>Mục</th><th>Bản 02/12</th><th>Đúng</th></tr></thead>
+<tbody>
+<tr><td>6</td><td>EN1 của ADP5070 ở 5 V</td><td class="n">2.45 V (Rev 0.4 F21)</td><td><b>2.42 V</b> = 5·(100k‖1.48M)/(100k + 100k‖1.48M). Ở USB 4.6 V: 2.22 V (đúng từ trước). Kết luận không đổi (mục 4.4).</td></tr>
+<tr><td>7</td><td>XO của AD9834</td><td>🔴 "bo dùng XO 75 MHz" và "ASDMB-48 MHz không dùng"</td><td>Đã chốt <b>ASDMB-48.000MHZ-XY-T</b>: 48 MHz ≤ 50 MHz (AD9834BRUZ, Ordering Guide Rev. D); t1 = 20.83 ns ≥ 20 ns (Table 2); FTW 3 MHz = 2²⁸/16 = 0x1000000. Mục 🔴 đóng; còn 🟠 chưa đọc datasheet ASDMB.</td></tr>
+</tbody></table></div>
+
+<h3>Phải kiểm, theo thứ tự ảnh hưởng</h3>
+<div class="scroll"><table>
+<thead><tr><th>Mức</th><th>Việc</th><th>Con số</th></tr></thead>
+<tbody>
+<tr><td><span class="pill p-amb">🟠 CAM</span></td><td>LDL1117 (+3V3_MCU) quá nhiệt nếu dòng trung bình cao</td><td>I<sub>avg,max</sub> = 0.40 A @ 40 °C, 0.31 A @ 60 °C. Đỉnh 0.5 A chỉ cho phép ngắn hạn.</td></tr>
+<tr><td><span class="pill p-amb">🟠 CAM</span></td><td>Tụ gốm giảm dung theo DC-bias: ADP5070 và ADP2303</td><td>Cần C<sub>eff</sub> ≥ 6.5 / 8.3 µF (ADP5070), ≥ 10 µF vào và ≥ 10 µF ra (ADP2303, mục 3.4)</td></tr>
+<tr><td><span class="pill p-amb">🟠 CAM</span></td><td>PPTC ở nhiệt độ cao trong vỏ máy</td><td>0.83 A (cận dưới) chỉ giữ được đến ~53 °C; 0.64 A giữ đến ~75 °C</td></tr>
+<tr><td><span class="pill p-amb">🟠 CAM</span></td><td>SMBJ15A kẹp 24.4 V, cao hơn abs max V<sub>IN</sub> của ADP2303 (24 V)</td><td>Chỉ xảy ra khi có xung ở dòng I<sub>PP</sub>; PPTC 16 V đứng trước làm giảm rủi ro</td></tr>
+<tr><td><span class="pill p-amb">🟠 CAM</span></td><td>BOM thiếu hoặc lệch so với Rev 0.4</td><td>22 µF/25 V 1210 chỉ đủ 2 bo; C14 22 µF/10 V không có; "10 µF/25 V 0805" không có (mục 9)</td></tr>
+<tr><td><span class="pill p-amb">🟠 CAM</span></td><td>Datasheet ASDMB-48.000MHZ-XY-T chưa đọc: dải V<sub>DD</sub>, V<sub>OH</sub> LVCMOS ≥ 2.0 V ở 3.3 V (so với ngưỡng V<sub>INH</sub> của AD9834), dòng cấp</td><td>48 MHz ≤ 50 MHz của AD9834BRUZ đã đạt. Ngân sách +3.3 V giữ 16 mA của bản 75 MHz làm cận trên (mục 1.1, A10).</td></tr>
+</tbody></table></div>
+
+<h2 id="s1">1. Cây nguồn và ngân sách dòng</h2>
+<div class="eq">3S Li-ion (9.0–12.6 V) → J1 → F1 PPTC → D1 SS24 → VIN_PROT (D2 SMBJ15A)
+  → U1 ADP2303-5.0 (700 kHz) → 5V_SYS   ◄── USB-C VBUS qua D4 DFLS240
+      ├─ U3 LDL1117S33R → +3V3_MCU (ESP32-S3, ADS1115)
+      ├─ U4 ADP7118-3.3 → +3.3V (AD9834 DVDD, XO 48 MHz)
+      └─ U5 ADP5070 (1.2 MHz) → ±6.5 V raw → LC → U6 ADP7142-5.0 → +5VA → U8 TPS7A2033 → +3.3AV
+                                              → LC → U7 ADP7182-5.0 → −5VA</div>
+
+<h3>1.1 Tải từng rail (số liệu datasheet, giá trị cực đại)</h3>
+<div class="scroll"><table>
+<thead><tr><th>Rail</th><th>Thành phần</th><th class="n">mA</th><th>Nguồn số liệu</th></tr></thead>
+<tbody>
+<tr><td rowspan="7">+5VA</td><td>AD8130 × 4 (11.6 mA max/chip)</td><td class="n">46.4</td><td>AD8129/8130 datasheet, I<sub>S</sub> max @ ±5 V</td></tr>
+<tr><td>AD8066 × 3 chip, 6 kênh (7.2 mA max/kênh)</td><td class="n">43.2</td><td>AD8065/8066 datasheet</td></tr>
+<tr><td>AD8014 (1.3 mA max) + dòng tín hiệu</td><td class="n">1.3 + 10.6</td><td>AD8014 datasheet; dòng tín hiệu: cận trên I<sub>pk</sub> = 3.4 V/(51+51 Ω) = 33.3 mA, trung bình I<sub>pk</sub>/π = 10.6 mA (🟠 giả định biên độ, mục 8)</td></tr>
+<tr><td>AD8302 (25 mA max @ 25 °C; 27 mA trên −40…85 °C)</td><td class="n">27.0</td><td>AD8302 datasheet; chỉ có trên +5VA</td></tr>
+<tr><td>VCCS, bias</td><td class="n">1.0</td><td>cận trên làm tròn</td></tr>
+<tr><td>LED R46 2 kΩ: 5 V/2 kΩ (V<sub>f</sub> = 0, cận trên)</td><td class="n">2.5</td><td>EIM_Module Rev 1.0</td></tr>
+<tr><td><b>Tổng ADP7142 + TPS7A2033 (8.3 mA)</b></td><td class="n"><b>132.0 + 8.3 = 140.3</b></td><td>so với định mức 200 mA: <b>70 %</b>. Rev 0.4: 139 mA</td></tr>
+<tr><td>−5VA</td><td>90.9 (op-amp) + 10.6 + 1.0 + 2.5</td><td class="n"><b>105.0</b></td><td>so với 200 mA (ADP7182): 53 %. Rev 0.4: 108 mA</td></tr>
+<tr><td>+3.3V</td><td>AD9834 I<sub>DD</sub> 3.7 + XO 16 (cận trên lấy từ bản ASDMB 75 MHz) + LED R43 1 kΩ 3.3</td><td class="n"><b>23.0</b></td><td>so với 200 mA: 12 %. XO: 16 mA max là số của DigiKey/Octopart, không tải; datasheet ASDMB-48 chưa đọc (🟠, A10)</td></tr>
+<tr><td>+3.3AV</td><td>AD9834 I<sub>AA</sub> 5 + LED R45 3.3</td><td class="n"><b>8.3</b></td><td>TPS7A2033: 300 mA</td></tr>
+<tr><td>+3V3_MCU</td><td>ESP32 (yêu cầu nguồn ≥ 0.5 A) + ADS1115 0.3</td><td class="n"><b>500.3</b></td><td>LDL1117: 1.2 A. Đỉnh TX Wi-Fi: 355 (b) / 297 (g) / 286 (n) mA; BLE TX 344 mA</td></tr>
+</tbody></table></div>
+
+<p>Dòng I<sub>q</sub> của chuỗi analog khi chưa có tín hiệu: 4×11.6 + 6×7.2 + 1.3 = <b>90.9 mA</b> mỗi rail (đối xứng ±5 V).</p>
+
+<h3>1.2 Dòng vào 5V_SYS và dòng pin</h3>
+<p>Công suất ra ADP5070 (công thức tự dẫn, P = V·I):</p>
+<div class="eq">P_out = VPOS·I1 + |VNEG|·I2
+      = 6.504 V · 0.1406 A + 6.502 V · 0.1059 A = 0.9145 + 0.6885 = 1.603 W
+I_5V(ADP5070) = P_out / (η_dc · 5.0 V) + I_Q(ADP5070)      I_Q = 4.0 mA (max, datasheet)
+I_5V_SYS      = I_5V(ADP5070) + I_3V3 + I_MCU
+      η_dc = 0.80 → 0.4007 + 0.004 + 0.0233 + 0.5003 = 0.929 A
+      η_dc = 0.70 → 0.4580 + 0.004 + 0.0233 + 0.5003 = 0.986 A</div>
+<p>η<sub>dc</sub> của ADP5070 tại 5 V → ±6.5 V không có trong đồ thị datasheet nên quét 0.70–0.80 (mục 8, A1).</p>
+<div class="eq">I_BAT = I_5V_SYS · 5.0 V / (η_buck · V_IN_PROT)
+      V_IN = 12.0 V, η = 0.91 (đọc từ Fig. 7 ADP2303, V_OUT = 5 V, 1 A) → 0.425–0.451 A
+      V_IN = 8.52 V, η = 0.85 (cận dưới, datasheet không có đường 8.5 V) → 0.641–0.680 A
+      V_IN = 8.52 V, η = 0.70 (cận dưới rất xấu)                       → 0.778–0.826 A</div>
+<p class="note">η = 0.91 đọc bằng mắt trên đồ thị (± 1 %). Đường 5 V trong Fig. 4 (V<sub>IN</sub> = 18 V) đạt khoảng 88–89 %.</p>
+
+<h2 id="s2">2. Bảo vệ đầu vào: F1, D1, D2</h2>
+<h3>2.1 PPTC 0ZCH0110AF2E</h3>
+<p>Thông số tại 23 °C (Bel Fuse / DigiKey): I<sub>h</sub> = 1.1 A, I<sub>t</sub> = 2.2 A, 16 V DC, R<sub>i,min</sub> = 0.06 Ω, R<sub>1,max</sub> = 0.21 Ω, thời gian trip 300 ms, −40…85 °C. Hệ số giảm dòng giữ theo nhiệt lấy từ bảng của dòng <b>0ZCH, hàng "0020 thru 0200"</b> (datasheet series; biến thể <code>AF2E</code> cần xác nhận cùng bảng, mục 8 A8):</p>
+<div class="scroll"><table>
+<thead><tr><th>T (°C)</th><th class="n">−40</th><th class="n">−20</th><th class="n">0</th><th class="n">23</th><th class="n">30</th><th class="n">40</th><th class="n">50</th><th class="n">60</th><th class="n">70</th><th class="n">85</th></tr></thead>
+<tbody>
+<tr><td>k</td><td class="n">1.44</td><td class="n">1.30</td><td class="n">1.16</td><td class="n">1.00</td><td class="n">0.94</td><td class="n">0.86</td><td class="n">0.78</td><td class="n">0.69</td><td class="n">0.61</td><td class="n">0.48</td></tr>
+<tr><td>I<sub>hold</sub> = 1.1·k (A)</td><td class="n">1.58</td><td class="n">1.43</td><td class="n">1.28</td><td class="n">1.10</td><td class="n">1.03</td><td class="n">0.95</td><td class="n">0.86</td><td class="n">0.76</td><td class="n">0.67</td><td class="n">0.53</td></tr>
+</tbody></table></div>
+<div class="eq">Điều kiện không trip: I_BAT ≤ 1.1 A · k(T) → k ≥ I_BAT / 1.1   (nội suy tuyến tính giữa hai cột)
+      I_BAT = 0.641 A → k ≥ 0.58 → giữ được đến ≈ 75 °C
+      I_BAT = 0.826 A → k ≥ 0.75 → giữ được đến ≈ 53 °C</div>
+<p><b>Quyết định:</b> giữ F1 = 0ZCH0110AF2E. Trong BOM, fuse còn lại là 1206L050/15YR (I<sub>h</sub> 0.5 A) quá nhỏ. Nhiệt độ ở đây là nhiệt độ <b>quanh fuse trong vỏ máy</b>, không phải nhiệt độ phòng. Đo nhiệt tại F1 khi chạy tải cao nhất (mục 10).</p>
+
+<h3>2.2 D1 SS24, D2 SMBJ15A</h3>
+<ul>
+<li>D1 SS24: 40 V, 2 A, DO-214AA. Dòng 0.83 A ở cận dưới xấu nhất, nằm dưới 2 A.</li>
+<li>D2 SMBJ15A: V<sub>WM</sub> = 15 V > 12.6 V (pin đầy). V<sub>C</sub> = 24.4 V (mô tả BOM) cao hơn abs max V<sub>IN</sub> = 24 V của ADP2303 <span class="pill p-amb">🟠</span>. Rủi ro chỉ xuất hiện khi có xung tới mức I<sub>PP</sub>; trong nguồn pin 3S không có nguồn xung này. Tụ C1 47 µF/25 V (DNP) hàn khi đo hot-plug thấy đỉnh vượt 18 V.</li>
+</ul>
+
+<h2 id="s3">3. Buck ADP2303ARDZ-5.0 → 5V_SYS</h2>
+<p>Thông số datasheet dùng bên dưới: V<sub>IN</sub> 3.0–20 V (abs max 24 V); V<sub>FB</sub> 4.925/5.0/5.075 V; I<sub>LIM</sub> 4.6/5.5/6.4 A; R<sub>DSON</sub> 80/120/160 mΩ; f<sub>SW</sub> 595/700/805 kHz; t<sub>MIN-ON</sub> 126/170 ns; t<sub>MIN-OFF</sub> 210/280 ns; EN 1.12/1.20/1.28 V, hysteresis 100 mV, kéo xuống 1.2 µA; θ<sub>JA</sub> 58.5 °C/W; T<sub>J,max</sub> 125 °C.</p>
+
+<h3 id="s31">3.1 UVLO qua chân EN: R1 60.4 kΩ, R2 10 kΩ</h3>
+<div class="eq">V_START = (V_EN / R2 + 1.2 µA) · R1 + V_EN                      [ADP2303 Eq. 4]
+Bật,  typ: (1.20 V / 10 kΩ + 1.2 µA) · 60.4 kΩ + 1.20 V = 121.2 µA · 60.4 kΩ + 1.20 = 8.520 V
+Tắt,  typ: V_EN = 1.20 − 0.10 = 1.10 V → 111.2 µA · 60.4 kΩ + 1.10 = 7.816 V
+Góc dung sai: V_EN 1.12…1.28 V, R1 ±1 % (RMCF0805FT60K4), R2 ±0.1 % (RT0603BRD0710KL)
+      Bật : 7.88 … 9.17 V        Tắt : 7.18 … 8.46 V</div>
+<p>Hai ràng buộc mà ngưỡng tắt phải nằm trên:</p>
+<div class="eq">Bootstrap:   V_IN − V_OUT > 2.1 V  → V_IN > 5.075 + 2.1 = 7.175 V (V_OUT cực đại)  |  7.100 V (V_OUT danh định)
+             Ngưỡng tắt min = 7.18 V → dư 0.005 V | 0.080 V
+Min off-time: V_IN,min = (V_OUT + V_D) / (1 − t_OFF,min · f_SW,max) − V_D          [Eq. 3 đảo]
+             = (5 + 0.55) / (1 − 280 ns · 805 kHz) − 0.55 = 5.55 / 0.7746 − 0.55 = 6.61 V</div>
+<p><b>Kết luận:</b> R1 60.4 kΩ / R2 10 kΩ vẫn đạt, nhưng ở góc dung sai xếp chồng và V<sub>OUT</sub> = +1.5 % thì dư bootstrap gần bằng 0. Điều đó chỉ xảy ra khi mọi sai số cùng xấu nhất; chuyển sang rủi ro ⚪. Ngưỡng bật xấu nhất 9.17 V tương ứng pin ≈ 9.17 + 0.45 (D1, giá trị Rev 0.4) + 0.6·0.21 (F1, R<sub>1,max</sub>) ≈ <b>9.75 V (3.25 V/cell)</b>. Pin đã xả xuống 3.2 V/cell có thể không tự bật lại ở góc này. Firmware đã chặn bật EIM dưới 9.0 V (VBAT_SNS), nên chấp nhận.</p>
+
+<h3>3.2 Cuộn L1 SRR1260-4R7Y</h3>
+<p>Thông số (Bourns): 4.7 µH ±30 %, DCR 15.5 mΩ, I<sub>rms</sub> 6.8 A, I<sub>sat</sub> 7 A.</p>
+<div class="eq">D = (V_OUT + V_D) / (V_IN + V_D)                                           [Eq. 10]
+ΔI = (V_IN − V_OUT) / (L · f_SW) · D                                         [Eq. 5]
+I_PK = I_LOAD + ΔI / 2                                                       [Eq. 7]
+
+V_IN = 12.6 V : D = 5.55/13.15 = 0.422 ; ΔI = 7.6 / (4.7 µH · 700 kHz) · 0.422 = 0.975 A
+V_IN = 8.52 V : D = 5.55/9.07  = 0.612 ; ΔI = 3.52 / 3.29 · 0.612           = 0.655 A
+Góc xấu nhất (L −30 %, f_SW = 595 kHz, V_IN = 12.6 V): ΔI = 1.64 A → I_PK = 1.0 + 0.82 = 1.82 A
+So với I_LIM min 4.6 A  → dư 2.8 A ;  so với I_sat 7 A → dư 5.2 A</div>
+<p>Kiểm theo quy tắc 30 % của datasheet (Eq. 6) cho dòng tải 3 A: L = 3.4 µH (8.52 V) … 5.06 µH (12.6 V), nên 4.7 µH nằm giữa dải khuyến nghị. Dải cuộn khuyến nghị của datasheet là 1–15 µH. Với tải thực ≤ 1 A, ΔI = 65–97 % của dòng tải là chấp nhận được vì I<sub>PK</sub> còn xa giới hạn.</p>
+<p>Biên giới liên tục: I<sub>LOAD</sub> &gt; ΔI/2 = 0.33 A (8.52 V) … 0.49 A (12.6 V). Dưới ngưỡng này cuộn chạy gián đoạn. Datasheet cần đọc kỹ chế độ tải nhẹ để biết ripple và tần số khi ESP32 ngủ và EIM tắt (mục 10, bench).</p>
+
+<h3>3.3 Diode D3 SK54A-LTP</h3>
+<div class="eq">I_D,avg = (1 − D) · I_LOAD   [Eq. 8] = (1 − 0.422) · 0.985 A = 0.57 A  (V_IN = 12.6 V)
+SK54A: 40 V, 5 A, V_F ≤ 0.55 V @ 5 A (listing DigiKey/LCSC của datasheet MCC, 🟠 đối chiếu PDF)
+Diode chịu V_R = V_IN = 12.6 V (+ ringing) ≪ 40 V</div>
+<p>Giữ SK54A, không dùng SK34A (3 A): khi ngắn mạch đầu ra, dòng diode có thể tới I<sub>LIM</sub> = 4.6–6.4 A.</p>
+
+<h3>3.4 Tụ vào, tụ ra</h3>
+<div class="eq">I_IN,RMS = I_LOAD · √(D · (1 − D))                                          [Eq. 9]
+         V_IN = 8.52 V: 1.0 · √(0.612 · 0.388) = 0.487 A      V_IN = 12.6 V: 0.494 A
+
+Ripple tụ vào (cân bằng điện tích, Erickson & Maksimović ch. 2):
+         ΔV_IN ≈ I_LOAD · D · (1 − D) / (f_SW · C_IN,eff)
+         C_IN,eff = 22 µF → 15.5 mV ; 11 µF → 30.9 mV ; 5 µF → 68 mV  (V_IN = 8.52 V, I = 1 A)
+
+Ripple ra:  ΔV_OUT = ΔI · ( 1 / (8 · f_SW · C_OUT) + ESR )                   [Eq. 11]
+         ΔI = 0.975 A: C_OUT,eff = 44 µF → 3.9 mV ; 22 µF → 7.9 mV ; 10 µF → 17.3 mV  (chưa tính ESR)
+         ESR ≤ ΔV_ripple / ΔI                                                [Eq. 12]
+         Mục tiêu 20 mV → ESR ≤ 20 mV / 0.975 A = 20.5 mΩ</div>
+<p>Datasheet khuyến nghị tối thiểu 2 × 22 µF ở ngõ ra và 10 µF ở ngõ vào, cuộn 1–15 µH, tụ 0.1 µF X5R/X7R giữa BST và SW. Rev 0.4 dùng C2, C3 (vào) và C6, C7 (ra), cùng là GRM32ER71E226KE15L 22 µF/25 V X7R 1210. <b>Điều kiện đạt:</b> C<sub>eff</sub> sau DC-bias ≥ 10 µF ở mỗi ngõ (cận dưới), đo bằng LCR có DC-bias. Đường cong DC-bias của Murata nằm trong công cụ SimSurfing, không có trong file bạn đưa; xem mục 8, A3.</p>
+
+<h3>3.5 Nhiệt</h3>
+<div class="eq">P_total = P_out · (1/η − 1)             (η từ Fig. 7 ở 12 V, cận dưới 0.85 ở 8.52 V)
+P_IC  ≤ P_total − I² · DCR_L           (cận trên: coi toàn bộ tổn hao còn lại nằm trong IC, diode = 0)
+T_J   = T_A + θ_JA · P_IC              [Eq. 13, 14]
+V_IN = 12.0 V, η = 0.91: P_total = 5/0.91 − 5 = 0.495 W → P_IC ≤ 0.480 W → ΔT = 28.1 °C → T_J = 88 °C @ T_A = 60 °C
+V_IN = 8.52 V, η = 0.85: P_total = 5/0.85 − 5 = 0.882 W → P_IC ≤ 0.866 W → ΔT = 50.7 °C → T_J = 111 °C @ T_A = 60 °C
+T_A cho phép để T_J = 125 °C ở trường hợp xấu: 125 − 50.7 = 74 °C</div>
+<p>θ<sub>JA</sub> = 58.5 °C/W là giá trị trên bo thử của ADI. Bo của bạn đạt được khi EPAD có ≥ 6 via xuống plane GND (đã ghi ở Rev 0.4). Phép tính này là <b>cận trên</b> nhờ bỏ qua phần nhiệt tỏa ở diode và cuộn.</p>
+
+<h3>3.6 Giới hạn chuyển đổi và mạch phụ</h3>
+<div class="eq">V_OUT,min = t_ON,min · f_SW,max · (V_IN,max + V_D) − V_D                 [Eq. 2]
+          = 170 ns · 805 kHz · (12.6 + 0.55) − 0.55 = 1.25 V  &lt; 5.0 V → đạt
+PGOOD open-drain: 100 kΩ lên +3V3_MCU (V_PGOOD max 24 V). Chân 5 (FB) nối thẳng V_OUT ở bản 5.0 V cố định. Chân 6 NC nối GND.</div>
+
+<h2 id="s4">4. ADP5070AREZ → ±6.5 V (1.2 MHz)</h2>
+<p>Thông số datasheet: f<sub>SW</sub> 1.13–1.27 MHz; V<sub>FB</sub> 0.8 V ±1.5 %; V<sub>REF</sub> 1.6 V; I<sub>LIM</sub> boost 1.00/1.10/1.20 A, inverting 600/660/720 mA; PV<sub>IN</sub> abs max 18 V; EN lên 1.125/1.15/1.175 V; I<sub>Q</sub> 3.5 typ/4.0 max mA; θ<sub>JA</sub> 58.5 °C/W (TSSOP).</p>
+
+<h3>4.1 Điện áp ra</h3>
+<div class="eq">VPOS = 0.8 V · (1 + RFT1/RFB1) = 0.8 · (1 + 820 kΩ/115 kΩ) = 6.504 V       R9 0.1 %, R10 0.1 %
+      Dải V_FB ±1.5 %: 6.407 … 6.602 V
+VNEG = V_REF − (1 + RFT2/RFB2) · (V_REF − V_FB2)  với V_REF − V_FB2 = 0.8 V
+      = 1.6 − (1 + 1150/126) · 0.8 = 1.6 − 10.127 · 0.8 = −6.502 V
+      Dải Rev 0.4 (gồm dung sai V_REF): −6.36 … −6.65 V
+      R11 trong BOM chỉ có 1 % (RC0603FR-071M15L) → thêm ±9.127 · 0.01 · 0.8 = ±0.073 V
+      Dải xếp chồng: −6.29 … −6.72 V</div>
+<p>Dòng qua divider: 0.8 V/115 kΩ = 7.0 µA và 0.8 V/126 kΩ = 6.3 µA. Rev 0.4 (F20) đã so với giới hạn I<sub>FB</sub> của datasheet; bản này không đọc lại mục đó.</p>
+
+<h3>4.2 Duty, dòng cuộn</h3>
+<div class="eq">DUTY1 = (VPOS − V_IN + V_D1) / (VPOS + V_D1)         DUTY2 = (|VNEG| + V_D2) / (V_IN + |VNEG| + V_D2)
+I_IN  = I_OUT1 / (1 − DUTY1)       I_L2 = I_OUT2 / (1 − DUTY2)       t_ON = DUTY / f_SW       ΔI_L = V_IN · t_ON / L
+
+V_D = 0.4 V :  DUTY1 0.276   DUTY2 0.580   I_IN 0.194 A   I_L2 0.252 A
+V_D = 0.7 V :  DUTY1 0.306   DUTY2 0.590   I_IN 0.203 A   I_L2 0.258 A
+
+Boost, L1 = 6.8 µH (NRS5030T6R8): ΔI = 5 · 0.306/1.2 MHz / 6.8 µH = 0.188 A → I_PK = 0.203 + 0.094 = 0.297 A
+      so với I_LIM min 1.00 A: dư 0.70 A ; I_sat NRS5030 = 2.5 A
+Inverting, L2 = 15 µH (74404054150): ΔI = 5 · 0.59/1.2 MHz / 15 µH = 0.164 A → I_PK = 0.258 + 0.082 = 0.340 A
+      so với I_LIM min 0.60 A: dư 0.26 A ; I_sat = 2.2 A
+      L2 −20 % (12 µH): I_PK = 0.360 A, vẫn dưới 0.60 A
+LMIN2 = V_IN · (0.27/(1 − DUTY2) − 0.33) = 5 · (0.27/0.41 − 0.33) = 1.64 µH &lt; 15 µH → đạt</div>
+<p>Cuộn 6.8 µH và 15 µH cho ΔI cao hơn mức 30 % mà công thức L = V<sub>IN</sub>·t<sub>ON</sub>·(1−D)/(0.3·I<sub>OUT</sub>) cho ra (20.2 µH và 31.9 µH), nhưng datasheet cho phép dải 1–22 µH và I<sub>PK</sub> còn cách I<sub>LIM</sub> rất xa. Giữ cuộn có sẵn.</p>
+
+<h3>4.3 Bù vòng: điều kiện C<sub>eff</sub></h3>
+<div class="eq">RLOAD1 = VPOS/I1 = 6.504/0.1406 = 46.3 Ω ;  RLOAD2 = 6.502/0.1059 = 61.4 Ω
+f_RHP1 = RLOAD1 · (1 − DUTY1)² / (2π · L1)
+f_RHP2 = RLOAD2 · (1 − DUTY2)² / (2π · L2 · DUTY2)
+      V_D = 0.7 V (xấu nhất): f_RHP1 = 521 kHz → f_C1 ≤ 52.1 kHz ; f_RHP2 = 185 kHz → f_C2 ≤ 18.5 kHz
+f_C1 = RC1 · V_IN / (4188 · C_OUT1 · VPOS²)
+f_C2 = RC2 · V_IN / (4188 · C_OUT2 · |VNEG| · (V_IN + 2|VNEG|))
+RC1 = 12 kΩ, RC2 = 15 kΩ, CC = 47 nF (như Rev 0.4):
+      C_eff = 30 µF (không giảm) : f_C1 = 11.3 kHz, f_C2 = 5.1 kHz
+      C_eff = 15 µF              : f_C1 = 22.6 kHz, f_C2 = 10.2 kHz
+Điều kiện f_C ≤ f_RHP/10  ⇒  C_eff,min(+) = 6.5 µF ;  C_eff,min(−) = 8.3 µF
+      tức 3 × 10 µF danh định phải giữ ≥ 22 % (nhánh +) và ≥ 28 % (nhánh −) sau DC-bias.</div>
+<p>RC phải nằm trong 1–200 kΩ và CC trong 1–68 nF theo datasheet; 12 kΩ, 15 kΩ và 47 nF đều nằm trong khoảng. CC = 47 nF cũng là giá trị ADI dùng trong Table 10/11 (hàng 5 V → 15 V: RC1 12 kΩ/CC1 47 nF; hàng 5 V → −15 V dùng CC2 68 nF, RC2 15 kΩ). Phương pháp "zero tại f<sub>C</sub>/4" của datasheet cho CC = 2/(π·f<sub>C</sub>·RC) = 0.6–5.8 nF, thấp hơn nhiều. Tôi giữ 47 nF theo bảng ADI đã bench; hệ quả là zero dời xuống 282 Hz (COMP1) và 226 Hz (COMP2), phase margin lớn hơn, đáp ứng tải chậm hơn. Tải analog gần như tĩnh nên chấp nhận. <b>Chốt cuối bằng load-step trên bench</b> (datasheet nói RC/CC được chỉnh theo đáp ứng quá độ).</p>
+<p>BOM có tụ 0.068 µF: nếu load-step cho thấy nhánh − dao động, thử CC2 = 68 nF như hàng 5 V → −15 V của Table 11.</p>
+
+<h3>4.4 Tụ, soft-start, ripple</h3>
+<div class="eq">Tụ vào: tối thiểu 10 µF hiệu dụng tổng, hoặc 5.6 µF trên PVIN1 và PVIN2 + 3.3 µF trên PVINSYS
+        C_eff = C_danh_định · (1 − TEMPCO) · (1 − DCBIASCO) · (1 − Tol)
+        Rev 0.4: 2 × 10 µF trên mỗi PVIN1, PVIN2, 1 × 10 µF trên PVINSYS → cần k ≥ 0.28 trên PVIN1/2, k ≥ 0.33 trên PVINSYS
+VREG và VREF: 1 µF mỗi chân (bắt buộc)
+Soft-start: t_SS = 38.4 ms − 1.28·10⁻⁷ · RSS = 38.4 − 19.2 = 19.2 ms (RSS 150 kΩ, trong dải 50–268 kΩ)
+Dòng nạp tụ ra khi soft-start (giới hạn bởi dốc): I = C · V/t_SS = 30 µF · 6.5 V/19.2 ms = 10 mA ≪ I_LIM
+Ripple ra (cân bằng điện tích): ΔV = I_OUT · DUTY / (f_SW · C_eff)
+        C_eff = 30 µF → +: 1.1 mV, −: 1.7 mV     C_eff = 10 µF → +: 3.4 mV, −: 5.2 mV     C_eff = 6 µF → +: 5.6 mV, −: 8.6 mV</div>
+<p>EN1 = 5V_SYS · (100 kΩ ‖ 1.48 MΩ) / (100 kΩ + 100 kΩ ‖ 1.48 MΩ) = 2.42 V (USB 4.6 V: 2.22 V; Rev 0.4 F21 ghi 2.45 V là sai, đã sửa 15/12), lớn hơn 1.175 V, dưới 6 V abs max. R20 1 kΩ và R21 100 kΩ giữ EN2 mức thấp khi ESP32 chưa boot. D6, D7 là DFLS240-7 như Table 10/11 khuyến nghị. Datasheet ghi điện dung tiếp giáp diode nên &lt; 40 pF; trang Diodes liệt kê DFLS240<b>L</b> ở 90 pF; số của DFLS240 (không L) cần đọc ở Fig. 3 của DS30519 <span class="pill p-amb">🟠</span>.</p>
+
+<h2 id="s5">5. LC pre-filter và LDO analog</h2>
+<h3>5.1 LC: L4/L5 DFE322520FD-4R7M, R 1 Ω, C 10 µF</h3>
+<p>Thông số cuộn: 4.7 µH ±20 %, DCR ≤ 98 mΩ, I<sub>rms</sub> 2 A, I<sub>sat</sub> 3.4 A, 20 V DC max (dư so với 6.7 V và 0.14 A).</p>
+<div class="eq">f0 = 1 / (2π · √(L · C)) ;   Q = √(L/C) / (R + DCR) ;   |H(f)| = 1 / √[(1 − ω²LC)² + (ω · R_tot · C)²]
+R_tot = 1 + 0.098 = 1.098 Ω
+C = 10 µF : f0 = 23.2 kHz, Q = 0.62 ; |H| = −59.2 dB @ 0.7 MHz, −68.5 dB @ 1.2 MHz, −80.6 dB @ 2.4 MHz
+C =  6 µF : f0 = 30.0 kHz, Q = 0.81 ; |H| = −54.7 dB @ 0.7 MHz, −64.1 dB @ 1.2 MHz, −76.1 dB @ 2.4 MHz
+C =  3 µF : f0 = 42.4 kHz, Q = 1.14 ; |H| = −48.7 dB @ 0.7 MHz, −58.1 dB @ 1.2 MHz, −70.1 dB @ 2.4 MHz
+Sụt áp DC = I · R_tot : + : 0.1406 · 1.098 = 154 mV ;  − : 0.1059 · 1.098 = 116 mV
+Công suất R 1 Ω: 0.1406² · 1 = 19.8 mW → 0603 (100 mW) đạt</div>
+<p>Q &lt; 1.14 ở mọi C<sub>eff</sub> nên không có đỉnh cộng hưởng đáng kể. Đây là đáp ứng lý tưởng, bị giới hạn thực tế bởi ESL của tụ và SRF của cuộn; đo trên bench.</p>
+
+<h3>5.2 Headroom và nhiệt LDO</h3>
+<div class="scroll"><table>
+<thead><tr><th>LDO</th><th class="n">V<sub>IN,min</sub> sau LC</th><th class="n">V<sub>OUT,max</sub></th><th class="n">Dư</th><th class="n">Dropout max</th><th class="n">Biên</th></tr></thead>
+<tbody>
+<tr><td>ADP7142 (+5VA), 140 mA</td><td class="n">6.407 − 0.154 = 6.25 V</td><td class="n">5.0 · 1.018 = 5.09 V</td><td class="n">1.16 V</td><td class="n">0.42 V @ 200 mA</td><td class="n"><b>0.74 V</b></td></tr>
+<tr><td>ADP7182 (−5VA), 105 mA</td><td class="n">|−6.29| − 0.116 = 6.17 V</td><td class="n">5.0 · 1.03 = 5.15 V</td><td class="n">1.02 V</td><td class="n">0.36 V @ 200 mA</td><td class="n"><b>0.66 V</b></td></tr>
+</tbody></table></div>
+<p class="note">Độ chính xác ADP7142 ±1.8 %; ADP7182 −3 % … +2 %. |VNEG| min lấy từ dải xếp chồng 4.1.</p>
+<div class="eq">P_D = (V_IN − V_OUT) · I_OUT + V_IN · I_GND      T_J = T_A + θ_JA · P_D
+ADP7142: (6.602 − 5.0) · 0.1403 + 6.602 · 0.32 mA = 0.227 W → ΔT = 170 · 0.227 = 38.6 °C → T_J = 98.6 °C @ 60 °C
+ADP7182: (6.599 − 5.0) · 0.105  + 6.599 · 0.85 mA = 0.174 W → ΔT = 29.5 °C → T_J = 89.5 °C @ 60 °C
+TPS7A2033: (5.09 − 3.3) · 8.3 mA = 15 mW (+ I_GND ≤ 2 mA · 5.09 V = 10 mW) → ΔT ≤ 187 · 0.025 = 4.7 °C
+ADP7118 (3.3 V): (5.075 − 3.3) · 23 mA = 41 mW → ΔT = 7 °C
+θ_JA: 170 °C/W (TSOT-5, datasheet); 187.1 °C/W (TPS7A2033 DBV); với đồng 500 mm² ADP7142 còn 131 °C/W</div>
+<p>Tính ở V<sub>IN</sub> cực đại và không trừ sụt áp LC, nên là cận trên. Dòng giới hạn: ADP7142 250/360/460 mA, ADP7182 230/350/500 mA; tải 140 mA và 105 mA còn biên 1.8× và 2.2× so với cận dưới. Bù tụ: C<sub>MIN</sub> = 1.5 µF (ADP7142, ADP7182), ESR 0.001–0.3 Ω; TPS7A2033 cần 1–200 µF, ESR ≤ 100 mΩ. Với 10 µF danh định, k tối thiểu chấp nhận được là 0.15 (ADP71xx) và 0.10 (TPS7A2033).</p>
+<p>PSRR (datasheet, ở V<sub>IN</sub> − V<sub>OUT</sub> khác với bo này, nên chỉ để so sánh): ADP7142 88 dB @ 10 kHz, 68 dB @ 100 kHz, 50 dB @ 1 MHz; ADP7182 66, 45, 32 dB; TPS7A2033 75 dB @ 100 kHz, 45 dB @ 1 MHz ở 20 mA.</p>
+<div class="eq">Chuỗi triệt ripple 1.2 MHz, C_eff = 10 µF:
+      +: 3.35 mV → LC (−68.5 dB) 1.25 µV → ADP7142 (50 dB @ 1 MHz) 4 nV
+      −: 5.15 mV → LC (−68.5 dB) 1.93 µV → ADP7182 (32 dB @ 1 MHz) 48 nV</div>
+<p>Các số cuối là tính lý tưởng. Nhánh − kém hơn 12 lần vì PSRR ADP7182 thấp hơn 18 dB. Cả hai đều nhỏ so với nhiễu 18 µV rms (ADP7182) của chính LDO.</p>
+
+<h2 id="s6">6. Rail 3.3 V số</h2>
+<h3>6.1 LDL1117S33R → +3V3_MCU (SOT-223)</h3>
+<p>Pin: 1 GND, 2 VOUT, 3 VIN, tab = VOUT (đã kiểm khớp Rev 0.4). V<sub>IN</sub> 2.6–18 V (abs max 20 V); dung sai ±2 % ở 25 °C, ±3 % toàn dải; dropout 350 typ/600 mV max @ 1.2 A; I<sub>Q</sub> 250/500 µA; I<sub>SC</sub> ≈ 2 A; θ<sub>JA</sub> 120 °C/W (điều kiện đồng không ghi, 🟠), shutdown 175 °C; khuyến nghị 1 µF vào, 4.7 µF ra X5R/X7R.</p>
+<div class="eq">I_avg,max = (T_J,max − T_A) / (θ_JA · (V_IN − V_OUT))       V_IN = 5.075 V, V_OUT = 3.3 V → 1.775 V
+      T_A = 25 °C: 100/(120 · 1.775) = 0.469 A
+      T_A = 40 °C:  85/(120 · 1.775) = 0.399 A
+      T_A = 60 °C:  65/(120 · 1.775) = 0.305 A
+Nhiệt tại tải Rev 0.4 (0.356 A): T_J = 40 + 120 · 1.775 · 0.356 = 116 °C ; ở 60 °C = 136 °C (&gt; 125 °C)
+Nhiệt tại tải 0.5 A:             T_J = 40 + 106.5 = 147 °C
+Headroom chế độ USB: 4.6 − 3.3 = 1.3 V &gt; dropout max 0.6 V</div>
+<p><b>Quyết định:</b> giữ LDL1117 nhưng coi 0.5 A là dòng đỉnh, không phải dòng liên tục. Dòng trung bình của ESP32 không có trong datasheet (chỉ có đỉnh và yêu cầu nguồn), nên phải đo (mục 10). Ba đòn bẩy nếu dòng trung bình vượt 0.3 A ở 60 °C: (1) đổ đồng tab ≥ 3 cm² (đã có trong Rev 0.4); (2) giữ Wi-Fi chỉ chạy sau khi đo xong (đã chốt); (3) tuỳ chọn, thêm một diode nối tiếp ở V<sub>IN</sub> của LDL1117 để chuyển một phần nhiệt ra khỏi junction; khi đó phải kiểm V<sub>IN</sub> − V<sub>F</sub> ≥ 3.3·0.97 + 0.6 = 3.8 V ở chế độ USB (4.6 V trừ V<sub>F</sub>). Phương án (3) chỉ làm khi đo cần.</p>
+<p>Tụ ra: Fig. 20–21 của DS12022 (vùng ổn định theo C và ESR) không đọc được từ văn bản. Giữ tổng C ra nhỏ như Rev 0.4: C13 10 µF + C14 22 µF. Nếu bench thấy dao động, bỏ C13 <span class="pill p-amb">🟠</span>.</p>
+
+<h3>6.2 ADP7118AUJZ-3.3 → +3.3V</h3>
+<p>Pin TSOT-5: 1 VIN, 2 GND, 3 EN, 4 SENSE, 5 VOUT (đã kiểm). V<sub>IN</sub> 2.7–20 V (abs max 24 V); bản TSOT không có chân soft-start. Dòng 23.0 mA, nhiệt +7 °C. EN nối VIN để AD9834 DVDD có điện trước khi ESP32 lái SPI.</p>
+
+<h3>6.3 TPS7A2033PDBVR → +3.3AV</h3>
+<p>Pin SOT-23-5: 1 IN, 2 GND, 3 EN (kéo xuống nội 500 kΩ), 4 N/C, 5 OUT (đã kiểm). V<sub>IN</sub> 1.6–6.0 V (abs max 6.5 V), nên <b>bắt buộc lấy từ +5VA</b>, không từ ±6.5 V. Dropout 145 mV max @ 300 mA; ±1.5 %; UVLO 1.35 V; EN lên 0.9 V. Nối EN = IN. Dòng giới hạn của bản DBV ghi "not found" trong datasheet tôi đọc, cần kiểm nếu ngắn mạch rail này được dùng làm bảo vệ.</p>
+
+<h2 id="s7">7. Phổ nhiễu: harmonic của bộ chuyển mạch</h2>
+<div class="scroll"><table>
+<thead><tr><th>Nguồn</th><th class="n">n = 1</th><th class="n">n = 2</th><th class="n">n = 3</th><th class="n">n = 4</th><th class="n">n = 5</th></tr></thead>
+<tbody>
+<tr><td>ADP2303: 595–805 kHz</td><td class="n">0.59–0.81</td><td class="n">1.19–1.61</td><td class="n"><b>1.78–2.42</b></td><td class="n"><b>2.38–3.22</b></td><td class="n">2.98–4.03</td></tr>
+<tr><td>ADP5070: 1.13–1.27 MHz</td><td class="n">1.13–1.27</td><td class="n"><b>2.26–2.54</b></td><td class="n">3.39–3.81</td><td class="n">4.52–5.08</td><td class="n">5.65–6.35</td></tr>
+</tbody></table></div>
+<p>Đơn vị MHz. In đậm là dải rơi vào vùng đo EIM 2–3 MHz. Rev 0.4 chọn 1.2 MHz cho ADP5070. Ở 2.4 MHz (datasheet: 2.24–2.56 MHz) tần số cơ bản nằm ngay trong dải đo; ở 1.2 MHz tần số cơ bản nằm dưới dải đo và chỉ harmonic bậc 2 rơi vào, sau LC (−68 … −81 dB) và LDO. Biên độ thực của harmonic bậc 2 không có trong datasheet, nên phải đo. Bench: quét phổ tại +5VA/−5VA và loại các điểm quét ±20 kHz quanh spur thực đo được. Chân SYNC (R17 DNP ← IO40) cho phép khoá tần số trong 1.0–2.6 MHz nếu cần dời spur.</p>
+
+<h2 id="s8">8. Sổ giả định: những gì datasheet không cho số</h2>
+<p>Bạn yêu cầu không giả định gì. Phần lớn đã thay bằng số datasheet. Các mục dưới đây là chỗ <b>datasheet hoặc file có sẵn không cung cấp đủ</b>; mỗi mục có cách đóng lại.</p>
+<div class="scroll"><table>
+<thead><tr><th>ID</th><th>Mục</th><th>Cách đã xử lý</th><th>Đóng bằng</th></tr></thead>
+<tbody>
+<tr><td>A1</td><td>η của ADP5070 tại 5 V → ±6.5 V</td><td>Quét 0.70–0.80; kết quả I<sub>5V</sub> 0.93–0.99 A</td><td>Đo công suất vào/ra ADP5070 ở tải thật</td></tr>
+<tr><td>A2</td><td>η buck ở V<sub>IN</sub> 8.52 V, V<sub>OUT</sub> 5 V</td><td>Fig. 7 (12 V) ≈ 91 % đọc bằng mắt; dùng cận dưới 0.85 và 0.70</td><td>Đo P<sub>in</sub>/P<sub>out</sub> ở 8.5 V, 1 A</td></tr>
+<tr><td>A3</td><td>DC-bias của GRM32ER71E226KE15L, GRM21BR61C106KE15L (16 V), CL10A106MA8NRNC (25 V, 0603)</td><td>Đưa thành điều kiện C<sub>eff</sub> tối thiểu (mục 3.4, 4.3, 4.4)</td><td>Tra SimSurfing (Murata) / SELCAL (Samsung), hoặc LCR + DC-bias</td></tr>
+<tr><td>A4</td><td>Dòng trung bình của ESP32-S3</td><td>Dùng 0.5 A (yêu cầu nguồn) làm cận trên; LDL1117 giới hạn theo nhiệt ở mục 6.1</td><td>Đo bằng nguồn lab, các chế độ BLE và Wi-Fi</td></tr>
+<tr><td>A5</td><td>Dòng tín hiệu của AD8014/VCCS (10.6 mA/rail)</td><td>Cận trên từ biên độ 3.4 V và 51 Ω + 51 Ω trong EIM Rev 1.0</td><td>Đo I<sub>+5VA</sub>, I<sub>−5VA</sub> khi quét 2–3 MHz</td></tr>
+<tr><td>A6</td><td>V<sub>F</sub> của SK54A, DFLS240, SS24</td><td>Lấy V<sub>F</sub> max từ listing DigiKey/LCSC/RS; quét V<sub>D</sub> 0.4–0.7 V thấy không đổi quyết định</td><td>Đọc đồ thị V<sub>F</sub>–I<sub>F</sub> trong PDF MCC, Diodes, Taiwan Semi</td></tr>
+<tr><td>A7</td><td>Hysteresis EN 100 mV là typ; θ<sub>JA</sub> và Fig. 20–21 của LDL1117; PSRR ở V<sub>IN</sub> − V<sub>OUT</sub> khác</td><td>Dùng trực tiếp, ghi rõ giới hạn</td><td>Đo UVLO; đo ripple tại +3V3_MCU khi TX</td></tr>
+<tr><td>A8</td><td>Bảng giảm dòng PPTC: lấy từ datasheet dòng 0ZCH (hàng 0020–0200), chưa mở PDF riêng của biến thể AF2E</td><td>Dùng bảng, ghi nguồn</td><td>Mở datasheet 0ZCH0110AF2E trên trang Bel</td></tr>
+<tr><td>A9</td><td>R<sub>DS,on</sub>, tổn hao chuyển mạch ADP2303</td><td>Không dùng; nhiệt tính bằng cận trên η (mục 3.5)</td><td>Đo T<sub>case</sub> của U1 khi tải 1 A, 40 °C</td></tr>
+<tr><td>A10</td><td>Dòng cấp, dải V<sub>DD</sub> và V<sub>OH</sub> của XO ASDMB-48.000MHZ-XY-T</td><td>Dùng 16 mA của bản 75 MHz làm cận trên (mục 1.1)</td><td>Đọc datasheet Abracon ASDMB; đo dòng +3.3V và biên độ MCLK tại chân AD9834</td></tr>
+</tbody></table></div>
+
+<h2 id="s9">9. Đối chiếu BOM (136 dòng) với Rev 0.4</h2>
+<p>Số bo tối đa = số lượng BOM ÷ số lượng/bo theo Rev 0.4.</p>
+<div class="scroll"><table>
+<thead><tr><th>Linh kiện</th><th class="n">/bo</th><th class="n">BOM</th><th class="n">Tối đa (bo)</th><th>Mức</th><th>Ghi chú</th></tr></thead>
+<tbody>
+<tr><td>ADS1115IDGSR</td><td class="n">1</td><td class="n">3</td><td class="n">3</td><td><span class="pill p-gry">⚪</span></td><td>Giới hạn số bo nếu cần ≥ 4</td></tr>
+<tr><td>ADP5070AREZ, ADP7142, ADP7182</td><td class="n">1</td><td class="n">4</td><td class="n">4</td><td><span class="pill p-gry">⚪</span></td><td>Cùng giới hạn 4 bo</td></tr>
+<tr><td>GRM32ER71E226KE15L 22 µF/25 V 1210</td><td class="n">4 (6 nếu PVIN dùng 1210)</td><td class="n">10</td><td class="n"><b>2 (1)</b></td><td><span class="pill p-amb">🟠</span></td><td>C2, C3, C6, C7. Bo thứ 3 cần thay C6/C7 bằng 2×10 µF song song hoặc mua thêm</td></tr>
+<tr><td>22 µF/10 V X5R (C14, tụ local ESP32)</td><td class="n">1</td><td class="n">0</td><td class="n">0</td><td><span class="pill p-amb">🟠</span></td><td>Không có trong danh sách tôi đọc. Có 47 µF/6.3 V 1206 (10) nhưng giảm dung mạnh ở 3.3 V; hoặc dùng thêm 22 µF/25 V 1210</td></tr>
+<tr><td>10 µF "25 V 0805" (≈ 22/bo)</td><td class="n">22</td><td class="n">95 (16 V 0805: 45; 25 V 0603: 50)</td><td class="n">4</td><td><span class="pill p-amb">🟠</span></td><td>Không có đúng 25 V 0805. Chọn 16 V 0805 hoặc 25 V 0603 theo điều kiện C<sub>eff</sub> ở mục 3.4, 4.4</td></tr>
+<tr><td>SRR1260-4R7Y</td><td class="n">1</td><td class="n">4</td><td class="n">4</td><td><span class="pill p-gry">⚪</span></td><td>—</td></tr>
+<tr><td>74404054150 (L3, 15 µH)</td><td class="n">1</td><td class="n">4</td><td class="n">4</td><td><span class="pill p-gry">⚪</span></td><td>—</td></tr>
+<tr><td>DFE322520FD-4R7M (L4, L5)</td><td class="n">2</td><td class="n">8</td><td class="n">4</td><td><span class="pill p-gry">⚪</span></td><td>—</td></tr>
+<tr><td>0ZCH0110AF2E, SK54A</td><td class="n">1</td><td class="n">5, 4</td><td class="n">5, 4</td><td><span class="pill p-gry">⚪</span></td><td>—</td></tr>
+<tr><td>R11 1.15 MΩ</td><td class="n">1</td><td class="n">20 (chỉ 1 %)</td><td class="n">20</td><td><span class="pill p-gry">⚪</span></td><td>Đã tính vào dải VNEG (4.1)</td></tr>
+<tr><td>STM32F411RET6 (2) trong BOM; ESP32-S3-WROOM-1 không có</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td><span class="pill p-amb">🟠</span></td><td>Rev 0.4 dùng ESP32-S3 làm MCU. Bổ sung module vào BOM, hoặc xác nhận MCU đổi</td></tr>
+<tr><td>TLV75533PDBVR</td><td class="n">0</td><td class="n">10</td><td class="n">—</td><td><span class="pill p-gry">⚪</span></td><td>Không dùng trong Rev 0.4</td></tr>
+<tr><td>ASDMB-48.000MHZ-XY-T (XO của AD9834)</td><td class="n">1</td><td class="n">4</td><td class="n">4</td><td><span class="pill p-gry">⚪</span></td><td>XO đã chốt (48 MHz ≤ 50 MHz). Giới hạn 4 bo như nhóm ADP5070</td></tr>
+</tbody></table></div>
+
+<h2 id="s10">10. Bench: thứ tự và tiêu chí đạt</h2>
+<ol>
+<li><span class="pill p-red">🔴</span> <b>Trước khi cấp điện:</b> đo thông mạch D7 (K = SW2, A = VNEG_RAW), L2 giữa INBK và SW1, FB2 nối xuống VREF (không phải GND), J5-1/4/18/28 không chập GND.</li>
+<li><span class="pill p-red">🔴</span> <b>Lần đầu cấp điện:</b> nguồn lab 12 V giới hạn 200 mA, chưa cắm bo EIM, tăng dần.</li>
+<li>UVLO tại TP1: bật trong 7.88–9.17 V, tắt trong 7.18–8.46 V.</li>
+<li>5V_SYS (TP3): 4.925–5.075 V; ripple ≤ 17 mV pk-pk ở 1 A (ứng với C<sub>eff</sub> 10 µF). Đo thêm ở tải nhẹ (ESP32 ngủ, EIM tắt) vì cuộn chạy gián đoạn dưới 0.33–0.49 A.</li>
+<li>ADP5070: VPOS 6.41–6.60 V; VNEG −6.29 … −6.72 V; f<sub>SW</sub> 1.13–1.27 MHz tại TP13; soft-start ≈ 19 ms.</li>
+<li>LCR với DC-bias: đo C<sub>eff</sub> của tụ ra ADP5070 tại 6.5 V (cần ≥ 6.5 µF nhánh +, ≥ 8.3 µF nhánh −), tụ vào PVIN tại 5 V (≥ 5.6 µF), tụ ADP2303 tại 5 V và 12 V (≥ 10 µF).</li>
+<li>Load-step ADP5070 (50 → 140 mA): không ringing; nếu ringing giảm RC, nếu phục hồi quá chậm thử CC 4.7 nF C0G.</li>
+<li>+5VA, −5VA, +3.3AV: điện áp đúng, ripple sau LC (TP8/9 so với TP6/7); +5VA khi EIM chạy ≤ 140 mA, −5VA ≤ 105 mA.</li>
+<li>Nhiệt: U1 ADP2303, U3 LDL1117 (tab), F1, U6 ADP7142 sau 15 phút ở tải cao nhất. Tiêu chí: T<sub>J</sub> suy ra &lt; 125 °C, F1 trong dải giữ ở mục 2.1.</li>
+<li>Dòng trung bình ESP32 ở BLE và Wi-Fi; so với giới hạn 0.40 A (40 °C) và 0.31 A (60 °C) của LDL1117.</li>
+<li>Phổ spur (mục 7) khi quét EIM 2–3 MHz, ghi lại tần số bị nhiễu để firmware tránh.</li>
+</ol>
+
+<h2 id="s11">11. Nguồn</h2>
+<ul>
+<li>ADI ADP2302/ADP2303 Rev. B: Table 1–4, Eq. 2–14, Fig. 4–9, §Programming the Precision Enable.</li>
+<li>ADI ADP5070 Rev. E: Table 2, 3, 5, 7, 8, 10, 11; trang 17–21 (công thức duty, RHP, bù vòng); §Layout Considerations.</li>
+<li>ADI ADP7142, ADP7118, ADP7182 datasheet (Table 1–6, PSRR, θ<sub>JA</sub>); TI TPS7A20 SBVS338H; ST LDL1117 DS12022 Rev 7; Espressif ESP32-S3-WROOM-1 v1.8 (Table 6-4, §Power); ADI AD8129/8130, AD8065/8066, AD8014, AD8302, AD9834.</li>
+<li>Bourns SRR1260; Würth 74404054150; Murata NRS5030T6R8MMGJ; TDK/Murata DFE322520FD.</li>
+<li>Bel Fuse 0ZCH: <a href="https://www.electronicsdatasheets.com/uploads/parts/bel-fuse-inc/2704/2704.pdf">datasheet series 0ZCH</a> (bảng Temperature Derating); <a href="https://www.belfuse.com/products/circuit-protection/ptc-resettable-fuses/0zch0110af2e">trang sản phẩm 0ZCH0110AF2E</a>.</li>
+<li>Diode V<sub>F</sub>: <a href="https://azcus.digikey.com/en/products/detail/mcc-micro-commercial-components/SK54A-LTP/5114132">SK54A-LTP (DigiKey)</a>; <a href="https://www.diodes.com/part/view/DFLS240L">DFLS240L (Diodes)</a>; <a href="https://uk.rs-online.com/web/p/schottky-diodes-rectifiers/7082327">DFLS240-7 (RS)</a>.</li>
+<li>Công thức cân bằng điện tích và volt-giây: R. W. Erickson, D. Maksimović, <i>Fundamentals of Power Electronics</i>, 3rd ed., ch. 2. Hàm truyền LC bậc hai: giáo trình mạch điện tiêu chuẩn.</li>
+<li>Rev 0.4 trong project (<code>claude/MAMS_Board1_Schematic_Rev0.4.md</code>): netlist, pinout J5, trình tự khởi động (không đổi).</li>
+</ul>
+
+<h2 id="s12">12. Sơ đồ mạch (Rev 0.5, đã đồng bộ 20/12/2026)</h2>
+<p>Vẽ lại từ netlist Rev 0.4 cùng các hiệu chỉnh của Rev 0.5 (EN1 = 2,42 V, XO 48 MHz). Mỗi sheet là một khối của sơ đồ khối. Số nhỏ màu xanh cạnh chip là số chân theo datasheet. Linh kiện nét đứt là DNP (không hàn).</p>
+<p class="note"><b>Giới hạn:</b> các con số là tính toán, chưa mô phỏng hay đo. Sơ đồ để đọc và đối chiếu, không phải netlist KiCad. Các tụ song song được gộp. ESP32-S3, ADS1115 và USB-C chỉ vẽ bằng cờ net. Chân LDL1117 chưa đối chiếu được với datasheet ST (trang bị chặn 403).</p>
+
+<h3>12.0 Bảng ký hiệu</h3>
+<p>Đọc bảng này trước nếu bạn chưa quen ký hiệu mạch analog.</p>
+<img class="schimg" src="sch/legend.svg" alt="Bảng ký hiệu linh kiện" loading="lazy">
+
+<h3>12.1 Sơ đồ khối tổng quát, từ pin xuống</h3>
+<p>Pin 3S đi qua bảo vệ vào buck 5 V. Từ 5V_SYS rẽ ra ba nhánh: LDO 3,3 V cho ESP32, LDO 3,3 V cho AD9834, và ADP5070 tạo ±6,5 V rồi lọc LC và LDO thành ±5VA.</p>
+<img class="schimg" src="sch/block.svg" alt="Sơ đồ khối nguồn Board 1" loading="lazy">
+
+<h3>12.2 Sheet 1: bảo vệ đầu vào và ngưỡng bật</h3>
+<p>BAT− nối thẳng GND. F1 và D1 chỉ nằm trên đường +. R1/R2 chia áp để buck chỉ bật khi VIN_PROT ≥ 8,52 V và tắt khi ≤ 7,82 V (typ).</p>
+<img class="schimg" src="sch/s1.svg" alt="Sheet 1: bảo vệ đầu vào" loading="lazy">
+
+<h3>12.3 Sheet 2: buck ADP2303 (5 V)</h3>
+<p>L1 và D3 là cặp tích-xả năng lượng. C5 là tụ bootstrap giữa BST và SW. Chân FB lấy điện áp tại C6 (Kelvin). D4 cho USB cấp 5V_SYS khi không có pin.</p>
+<img class="schimg" src="sch/s2.svg" alt="Sheet 2: buck ADP2303" loading="lazy">
+
+<h3>12.4 Sheet 3: hai LDO 3,3 V</h3>
+<p>U3 cấp cho ESP32 và ADS1115. U4 cấp riêng cho AD9834 và XO, tách để nhiễu số của ESP32 không lọt sang. Tab SOT-223 của U3 là VOUT, không nối GND.</p>
+<img class="schimg" src="sch/s3.svg" alt="Sheet 3: LDO 3,3 V" loading="lazy">
+
+<h3>12.5 Sheet 4: ADP5070, nguồn vào và chân điều khiển</h3>
+<p>SEQ nối VREG, SLEW nối AGND. R16 đặt 1,2 MHz. R18/R19 cho EN1 = 2,42 V tại 5 V. R15 đặt soft-start 19,2 ms. EN2 do IO38 điều khiển, R21 giữ mặc định tắt.</p>
+<img class="schimg" src="sch/s4.svg" alt="Sheet 4: ADP5070 điều khiển" loading="lazy">
+
+<h3>12.6 Sheet 5: kênh dương (boost, +6,5 V)</h3>
+<p>R9/R10 đặt VPOS = 0,8·(1 + 820k/115k) = 6,504 V. R13 + C31 là bù vòng. Cần C_eff ≥ 6,5 µF sau suy giảm do điện áp DC.</p>
+<img class="schimg" src="sch/s5.svg" alt="Sheet 5: kênh dương ADP5070" loading="lazy">
+
+<h3>12.7 Sheet 6: kênh âm (inverting, −6,5 V)</h3>
+<p>Chú ý D7: catốt nối SW2, anốt nối VNEG, đảo cực là cháy. R12 kéo về VREF chứ không về GND, nên VNEG = 1,6 − (1 + 1150/126)·0,8 = −6,502 V.</p>
+<img class="schimg" src="sch/s6.svg" alt="Sheet 6: kênh âm ADP5070" loading="lazy">
+
+<h3>12.8 Sheet 7: lọc LC, LDO analog và ngõ ra J5</h3>
+<p>Mỗi rail thô qua LC (f0 = 23,2 kHz) rồi LDO. +3,3AV lấy từ +5VA sau U6, không lấy từ ±6,5 V vì TPS7A2033 có abs-max 6,5 V. Chân NC của U7 để hở.</p>
+<img class="schimg" src="sch/s7.svg" alt="Sheet 7: LC và LDO analog" loading="lazy">
+
+<footer>Bản nghiên cứu cho prototype, chưa phải thiết bị y tế. Mọi con số trong mục 8 đánh dấu "đóng bằng đo" phải được xác nhận trên bench trước khi dùng nguồn này cấp cho mạch đo trên người.</footer>
+
+</div>
+</body>
+</html>

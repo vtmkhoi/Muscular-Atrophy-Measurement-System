@@ -1,11 +1,15 @@
 # SystemOverview – Muscular Atrophy Measurement System (MAMS)
 
 > **Project type:** Research prototype — portable, non-invasive, multi-parameter muscle assessment device.
-> **Status:** Active hardware development. EIM module is the primary focus; NIRS and Ultrasound are TBD/planned.
-> **⚠️ Disclaimer:** This is **not yet a certified medical device**. Any human-subject testing must follow IEC 60601-style safety review, current limiting, electrical isolation, and supervisor approval.
+> **Status (20-Dec-2026):** EIM module = KiCad schematic Rev 1.0 + 4-layer PCB drawn, LTSpice validation running. Board 1 (PSU + MCU) = Rev 0.4 netlist + Rev 0.5 power design on paper, **not yet in KiCad**. Final component order placed Sep 2026. NIRS and Ultrasound are TBD/planned.
+> **⚠️ Disclaimer:** This is **not yet a certified medical device**. Any human-subject testing must follow IEC 60601-style safety review, current limiting, electrical isolation, and supervisor approval. **No human test while the device is connected to a PC/USB** (no patient isolation, see §4.5).
+
+Status tags: ✅ confirmed (schematic / datasheet / simulation) · 🟠 to verify · 🔴 forbidden/wrong.
+
+> [!note] What changed in v2.0
+> v1.0 (2026-05-01) still described an undecided MCU (STM32F411 vs ESP32, hybrid, Ethernet/PoE, display), an external SPI ADC and a 75 MHz DDS clock. All of that is replaced: **ESP32-S3 is the sole MCU, ADC = ADS1115 over I²C, two-board stack (Board 1 ↔ Board 2) via J5, DDS clock 48 MHz**, and the power tree follows Rev 0.5. The safety section is also corrected (§3.1 / §4.3: the 30 mA figure is dropped, the ceiling is 10 mA rms).
 
 ---
-
 ## 1. Project Scope & Mission
 
 MAMS is a handheld/portable device that combines three complementary sensing modalities to assess **skeletal muscle health**, **muscle atrophy**, **fibrosis/tissue integrity**, and **neuromuscular disease progression**.
@@ -27,60 +31,65 @@ The three modalities are designed to be **complementary**, each capturing a diff
 > Skin-fat thickness (from US) is needed to **normalize EIM readings** because subcutaneous fat thickness has been shown to significantly affect EIM parameters. NIRS and EIM together give both **structural** (membrane) and **functional** (perfusion) muscle information.
 
 ---
-
 ## 2. High-Level System Architecture
 
+### 2.1 Current hardware (EIM-first)
+
 ```
-                    ┌───────────────────────────────────────────────┐
-                    │                MAMS Device                    │
-                    │                                               │
-                    │  ┌────────────┐ ┌────────────┐ ┌────────────┐ │
-                    │  │   EIM      │ │   NIRS     │ │ Ultrasound │ │
-                    │  │  Module    │ │  Module    │ │  Module    │ │
-                    │  │ (active)   │ │   (TBD)    │ │   (TBD)    │ │
-                    │  └─────┬──────┘ └─────┬──────┘ └─────┬──────┘ │
-                    │        │              │              │        │
-                    │        └──────────────┼──────────────┘        │
-                    │                       │                       │
-                    │              ┌────────▼────────┐              │
-                    │              │   MCU (TBD)     │              │
-                    │              │ STM32 or ESP32  │              │
-                    │              └────────┬────────┘              │
-                    │                       │                       │
-                    │   ┌───────────────────┼───────────────────┐   │
-                    │   │                   │                   │   │
-                    │ ┌─▼──┐  ┌────▼────┐  ┌────▼────┐  ┌────▼────┐ │
-                    │ │BLE │  │  WiFi   │  │Ethernet │  │ Display │ │
-                    │ │5.0 │  │ /Server │  │  /PoE   │  │  /USB   │ │
-                    │ └────┘  └─────────┘  └─────────┘  └─────────┘ │
-                    └───────────────────────────────────────────────┘
-                                          │
-                                          ▼
-                              Server / Mobile App / PC
+ 3S Li-ion pack 9–12.6 V ──► Board 1 : PSU + MCU                         Board 2 : EIM module
+                              │  XT30 → PPTC → SS24 → ADP2303 buck       │  (KiCad Rev 1.0)
+                              │  5V_SYS ─► LDL1117 → +3V3_MCU (ESP32-S3,  │  AD9834 → AD8130 → AD8014 → LPF
+                              │            ADS1115)                       │  → VCCS → tetrapolar electrodes
+                              │         ─► ADP7118 → +3.3V ───────────────┤  → V/I sense → AD8302
+                              │         ─► ADP5070 → ADP7142 → +5VA ──────┤
+                              │                   → ADP7182 → −5VA ───────┤     J5 : 28-pin 2×14, 2 mm,
+                              │                   → TPS7A2033 → +3.3AV ───┤     boards stacked directly
+                              │  ESP32-S3-WROOM-1-N8R2 ── SPI/GPIO ───────► AD9834 (7 control lines, 33 Ω)
+                              │  ADS1115 (I²C 0x48) ◄── VMAG / VPHS ◄──────  AD8302 (J5-25 / J5-21)
+                              │  USB-C (native USB D±, VBUS → 5V_SYS via diode)
+                              └─► WiFi / BLE 5.0 ─► Server / Mobile app / PC
+```
+
+- Board 1 is the only place with a battery input, MCU and ADC; Board 2 is a pure analog/DDS board.
+- Ethernet, PoE and display are **not** in the design (the ESP32-S3 has no Ethernet MAC; the earlier "Ethernet/PoE/Display" boxes are dropped).
+- Future NIRS and Ultrasound modules would add further boards on the same ESP32-S3 (pins are still free: see §6.3).
+
+### 2.2 Planned multi-modal architecture
+
+```
+        ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+        │ EIM (Board 2)│  │  NIRS (TBD)  │  │ Ultrasound   │
+        │   active     │  │              │  │    (TBD)     │
+        └──────┬───────┘  └──────┬───────┘  └──────┬───────┘
+               └─────────────────┼─────────────────┘
+                     ┌───────────▼────────────┐
+                     │ ESP32-S3 (Board 1)     │──► WiFi / BLE / USB
+                     └────────────────────────┘
 ```
 
 ---
-
 ## 3. Target Specifications
-
 ### 3.1 EIM Module (confirmed targets)
 
 | Parameter | Target | Source / rationale |
 |---|---|---|
-| Operating frequency | **3 MHz** | β-dispersion region; deep cellular info |
+| Operating frequency | **3 MHz** design point; a multi-frequency sweep is acceptable to the advisor | β-dispersion region; deep cellular info |
 | Injection current range | 100 µA – 1 mA | Medical safety; SNR optimization |
 | **Design point** | **500 µA peak** (= 353.6 µA rms) at 3 MHz | Trade-off SNR vs safety margin |
-| Output voltage (DDS) | 2 Vpp | AD9834 reference design |
-| Tissue impedance range | ~50 Ω – 5 kΩ | Typical skin/muscle; localized measurement |
-| Phase resolution | < 0.5° | Required for clinical EIM phase angle |
-| Magnitude accuracy | < 1% | Required for atrophy progression tracking |
-| Calibration | Open / short / known load (RC networks) | Standard practice |
+| Current command (VCCS input) | 1.0 V peak across R40 = 2 kΩ | Gm = 500 µS ✅ |
+| DDS (AD9834BRUZ) | MCLK **48 MHz** (BRUZ max 50 MHz), FTW 0x1000000 for 3 MHz | datasheet Rev. D ✅ |
+| Tissue impedance range | ~50 Ω – 5 kΩ (simulated load 156.5 Ω) | Typical skin/muscle; localized measurement |
+| Phase resolution | < 0.5° | AD8302 + ADS1115: 0.006°/LSB, accuracy limited by detector slope + calibration |
+| Magnitude accuracy | < 1 % | needs three-reference calibration (§9) |
+| Detector / ADC | AD8302 (VMAG, VPHS) → ADS1115 16-bit | §5 |
+| Calibration | Three known RC loads (TRC) + open / short check | §9 |
 | Electrode configuration | **Tetrapolar (4-electrode)** | Eliminates electrode-skin impedance error |
 
-**Safety check (IEC 60601-1, Type BF):**
-- Allowed leakage current at 3 MHz = `f_kHz × 10 µA = 3000 × 10 = 30 mA rms`
-- Design current 353.6 µA rms = **1.18% of limit** → very safe with large engineering margin
-- Allowed patient auxiliary current at 3 MHz: similar derating, well within bounds
+**Safety check (corrected):**
+- Ceiling used in this project: **10 mA rms** patient leakage / auxiliary current at > 100 kHz (see table in §4.3).
+- Design current 353.6 µA rms = **3.5 %** of 10 mA ✅. (The 1.18 % in v1.0 came from a 30 mA "f × 10 µA" figure that is **not** the ceiling used elsewhere in this document; the LTSpice report quoting 1.09 % used the same 30 mA.)
+- 🟠 Re-check the exact clause and table of the edition of IEC 60601-1 actually applied before any formal claim.
+- 🟠 The limit is a patient-current limit under **normal and single-fault** conditions; the single-fault analysis is not done yet (§4.4).
 
 ### 3.2 NIRS Module (TBD — proposed targets)
 
@@ -102,9 +111,6 @@ The three modalities are designed to be **complementary**, each capturing a diff
 | Pulse voltage | 50–200 V (high-voltage pulser) | TBD |
 | Depth range | 0–5 cm (sufficient for limb muscles) | TBD |
 | Output | Skin/fat thickness (mm), muscle thickness (mm), echogenicity index | TBD |
-
----
-
 ## 4. Medical Safety Standards
 
 ### 4.1 Primary applicable standard
@@ -141,93 +147,98 @@ The three modalities are designed to be **complementary**, each capturing a diff
 The device must remain safe under single-fault conditions (e.g. one capacitor short, one op-amp output stuck). For VCCS, this typically means **AC-coupling to the patient electrodes** (DC-blocking capacitors on the current path) so a single op-amp DC failure cannot inject DC current into the body.
 
 > [!warning] Implementation note
-> The current MAMS VCCS design uses C_coupling = 47 nF in series with the current-injecting electrodes — this is the DC-blocking safety capacitor. Make sure this cap has high voltage rating (≥ 50 V) and X7R or C0G dielectric, and that there is **no DC path bypassing it**.
+> The current MAMS VCCS design uses C_coupling = 47 nF in series with the current-injecting electrodes — this is the DC-blocking safety capacitor. Make sure this cap has high voltage rating (≥ 50 V) and **C0G/NP0** dielectric (not X7R), and that there is **no DC path bypassing it**.
 
----
+### 4.5 Isolation status of the current hardware (read before any human test)
 
-## 5. MCU Selection: STM32F411 vs ESP32 (with Ethernet considerations)
-
-### 5.1 Critical clarification on Ethernet support
-
-| MCU | Built-in Ethernet MAC? | PHY needed externally? | Notes |
-|---|---|---|---|
-| **STM32F411CE** | ❌ No | ❌ Cannot do Ethernet natively | Only via SPI Ethernet module (W5500) |
-| STM32F407/F429/F446 | ✅ Yes (10/100 MAC) | ✅ Yes (LAN8720, KSZ8081) | Widely used for Ethernet-IoT |
-| STM32F746/F767/H7 | ✅ Yes (10/100 MAC) | ✅ Yes | Higher performance, Ethernet+ DMA |
-| **ESP32 (classic)** | ✅ Yes (10/100 MAC) | ✅ Yes (LAN8720, IP101, KSZ8041) | Built-in MAC + WiFi + BLE |
-| **ESP32-S3** | ❌ No | ❌ Cannot do Ethernet natively | Only via SPI Ethernet module (W5500) — has WiFi + BLE 5.0 |
-| ESP32-P4 | ✅ Yes | ✅ Yes | Newer, Ethernet + RISC-V |
-
-> [!important] Conclusion on MCU
-> If **Ethernet is mandatory**, neither STM32F411 nor ESP32-S3 has it built-in. Three viable paths:
-> 1. **STM32F411 + W5500 SPI Ethernet module** — keeps F411, adds Ethernet via SPI (slower, ~10 Mbit usable)
-> 2. **Upgrade MCU to STM32F407/F429** — built-in Ethernet MAC + external LAN8720 PHY
-> 3. **ESP32 classic (not S3)** — built-in MAC + LAN8720 + WiFi + BLE in one chip ← **recommended for connectivity**
->
-> If **Ethernet is optional / WiFi is enough** → **ESP32-S3 is excellent**: dual-core 240 MHz, 512 KB SRAM + 8 MB PSRAM, BLE 5.0, WiFi, USB native, AI vector instructions.
-
-### 5.2 STM32F411CE vs ESP32-S3 — feature comparison
-
-| Feature | STM32F411CE (LQFP100) | ESP32-S3-WROOM-1 |
-|---|---|---|
-| Core | ARM Cortex-M4F @ 100 MHz | Xtensa LX7 dual-core @ 240 MHz |
-| Flash | 512 KB | 8 MB external (QSPI) |
-| RAM | 128 KB SRAM | 512 KB SRAM + up to 8 MB PSRAM |
-| FPU | Single-precision | Single-precision + vector |
-| Internal ADC | 12-bit, 1 MSPS, **good linearity** | 12-bit SAR, **noisy & non-linear** (~9–10 ENOB) |
-| SPI | 5× (up to 50 Mbit/s) | 4× (up to 80 MHz) |
-| I²C | 3× | 2× |
-| UART | 3× | 3× |
-| USB | OTG FS (12 Mbit) | Native USB OTG + JTAG |
-| WiFi | ❌ | ✅ 802.11 b/g/n |
-| BLE | ❌ | ✅ BLE 5.0 |
-| Ethernet | ❌ (need W5500) | ❌ (need W5500) |
-| Power (active) | ~30 mA @ 100 MHz | ~120 mA WiFi active |
-| Sleep | 4 µA standby | 7 µA deep sleep |
-| Tooling | STM32CubeIDE, HAL/LL | ESP-IDF, Arduino, PlatformIO |
-
-### 5.3 Recommendation matrix
-
-| If priority is… | Recommended MCU |
+| Item | State |
 |---|---|
-| Lowest analog noise, best ADC | STM32F411 (with external 16-bit SPI ADC anyway) |
-| WiFi/BLE built-in, single-chip | ESP32-S3 |
-| Ethernet built-in | ESP32 classic OR STM32F407 |
-| Existing prototype already on STM32 | STM32F411 + ESP32 module via UART (both worlds) |
-| Lowest BOM cost | ESP32-S3 (replaces MCU + WiFi + BLE) |
+| Patient isolation (Type BF / isolated supply + isolated data) | 🔴 **Not implemented** |
+| GND of Board 1 and Board 2 | single shared GND, tied to USB-C GND |
+| Battery operation, nothing connected | no connection to mains-referenced equipment → lower risk, still not certified |
+| Connected to PC via USB | 🔴 **forbidden for human measurements** (earth/mains leakage path) |
+| C56 (47 nF) DC block in the patient path | present (single capacitor); single-fault (C56 short) analysis open 🟠 |
+| R44 100 Ω / R30 47 Ω in series with each current electrode | present; their value as a fault-current limiter is not analysed yet 🟠 |
 
-> [!recommendation] Practical approach for MAMS
-> **Hybrid: STM32F411 (master) + ESP32-S3 module (communication slave) over UART**
-> - STM32F411 handles all timing-critical analog work: AD9834 SPI control, ADC sampling of AD8302 outputs, EIM signal-chain control
-> - ESP32-S3 acts as communication co-processor: receives processed data from STM32 over UART, then transmits via WiFi/BLE
-> - This decouples analog precision (STM32 ADC is cleaner) from RF noise (WiFi RF stays away from analog circuit)
-> - If Ethernet is later required, add W5500 SPI Ethernet on the STM32 SPI bus
-
-### 5.4 But — if user must use external 16-bit ADC anyway…
-In practice, EIM at 3 MHz with phase resolution < 0.5° requires **better than 12-bit ADC** for the AD8302 VMAG/VPHS outputs (DC voltages, but small range needed). Recommended external ADCs:
-- **ADS8881 (18-bit, 1 MSPS, SPI)** — excellent for VMAG/VPHS sampling
-- **ADS1115 (16-bit, 860 SPS, I²C)** — slower but cheap, fine for slow DC readout
-- **ADS131M04 (24-bit, simultaneous 4-channel)** — overkill but useful if also reading current sense
-
-When using an external ADC, the **noise advantage of STM32 internal ADC disappears** — both MCUs can drive an external SPI ADC equally well. → This shifts the recommendation toward **ESP32-S3** for its built-in WiFi/BLE.
+**Rule:** until isolation, single-fault review and supervisor approval exist, MAMS is measured only on resistor/RC dummy loads and phantoms.
 
 ---
 
-## 6. Pin Assignment Plan (preliminary)
+## 5. MCU and ADC (decided)
 
-### 6.1 EIM module pin count
+### 5.1 Decision: ESP32-S3 is the only MCU ✅
 
-| Block | Interface | Pins required |
+**ESP32-S3-WROOM-1-N8R2** (8 MB flash, 2 MB PSRAM, WiFi 802.11 b/g/n, BLE 5.0, native USB). The STM32F411 option, the "STM32 + ESP32 hybrid" and every Ethernet path from v1.0 are **dropped**.
+
+| Reason | Detail |
+|---|---|
+| One chip for control + connectivity | EIM sweep + WiFi/BLE in one firmware, lower BOM |
+| Analog-noise worry (WiFi RF) | handled by sequencing: WiFi and EIM acquisition do **not** run at the same time |
+| Internal ADC quality | ESP32-S3 SAR ADC is noisy/non-linear → **not used** for measurements (only a bring-up fallback) |
+| Ethernet | ESP32-S3 has no MAC; Ethernet is not a requirement of the design |
+
+### 5.2 ADC: external ADS1115 ✅
+
+| Item | Value |
+|---|---|
+| Part / bus | ADS1115, 16-bit ΔΣ, I²C 0x48, SDA IO17, SCL IO18 (4.7 kΩ pull-ups), ALERT/RDY IO21 |
+| Channels | AIN0 = VMAG, AIN1 = VPHS, AIN2 = VBAT_SNS, AIN3 = GND |
+| Resolution (±2.048 V) | 62.5 µV/LSB → 0.006° (phase), 0.002 dB (gain) |
+| Speed | up to 860 SPS; AD8302 outputs are slow DC levels, so averaging is used |
+| Input filter | 1 kΩ + 10 nF C0G on AIN0 and AIN1 |
+| Fallback | R32/R33 = 0 Ω DNP → VMAG→IO1, VPHS→IO2 (internal ADC) for bring-up only |
+
+The earlier candidates ADS8881, ADS8688 (SPI) and ADS131M04 are **not** used.
+
+> [!note] Phase sign
+> AD8302 returns |θ| only (0–180°). For capacitive tissue the sign is known (negative); IQ demodulation / ADC + FFT is the future path if a signed phase is needed.
+
+---
+
+## 6. Pin Assignment (ESP32-S3, Board 1 Rev 0.4)
+
+### 6.1 EIM interface (Board 1 ↔ Board 2 via J5)
+
+| Function | ESP32-S3 pin | Series R | J5 pin | Notes |
+|---|---|---|---|---|
+| AD9834 FSYNC | IO10 | 33 Ω | 13 | SPI-like (software or SPI peripheral) |
+| AD9834 SDATA | IO11 | 33 Ω | 5 | |
+| AD9834 SCLK | IO12 | 33 Ω | 9 | |
+| AD9834 FSELECT | IO13 | 33 Ω | 10 | |
+| AD9834 PSELECT | IO14 | 33 Ω | 8 | |
+| AD9834 SLEEP | IO15 | 33 Ω | 12 | |
+| AD9834 RESET | IO16 | 33 Ω | 14 | active HIGH |
+| ADS1115 SDA / SCL | IO17 / IO18 | — | — | on Board 1 |
+| ADS1115 ALERT/RDY | IO21 | — | — | |
+| VMAG / VPHS | via ADS1115 AIN0 / AIN1 (J5-25 / J5-21) | 1 kΩ + 10 nF | | |
+| EIM rail enable | IO38 (EIM_PWR_EN) → ADP5070 EN2 | R20 | — | switches ±5VA rails |
+| ADP2303 PGOOD | IO39 (PG_5V) | — | — | |
+| ADP5070 SYNC | IO40 | R17 (DNP) | — | optional sync |
+| Fallback ADC | IO1 / IO2 | R32/R33 DNP | — | bring-up only |
+| USB D− / D+ | IO19 / IO20 | — | — | native USB |
+| UART0 | TXD0 / RXD0 | — | J3 header (DNP) | debug |
+| Unused | IO3, IO45, IO46 (strapping pins) | — | — | leave as is |
+
+### 6.2 J5 master pinout (from the EIM KiCad schematic)
+
+| J5 pin | Net | Dir (Board 1 → 2) |
 |---|---|---|
-| AD9834 (DDS) | SPI: SCLK, MOSI, FSYNC | 3 (shared SPI bus) |
-| AD9834 control | RESET, FSELECT, PSELECT | 3 GPIO |
-| AD8302 outputs | VMAG, VPHS (DC voltages) | 2 ADC analog OR 2 SPI ADC channels |
-| External ADC (recommended) | SCLK, MISO, MOSI, CS, DRDY | 5 (shared SPI) |
-| VCCS enable | EN/DIS | 1 GPIO |
-| LED status / button | Various | 2–4 GPIO |
-| **EIM total** | | **~12–15 pins** |
+| 1 | +3.3AV | power |
+| 2, 3, 6, 7, 11, 15–17, 19, 20, 22–24, 26, 27 | GND | return / shielding between signals |
+| 4 | +3.3V | power |
+| 5 | SDATA | → |
+| 8 | PSELECT_uC | → |
+| 9 | SCLK | → |
+| 10 | FSELECT_uC | → |
+| 12 | SLEEP_uC | → |
+| 13 | FSYNC | → |
+| 14 | RESET_uC | → |
+| 18 | +5VA | power |
+| 21 | VPHS | ← (AD8302 → ADS1115) |
+| 25 | VMAG | ← (AD8302 → ADS1115) |
+| 28 | −5VA | power |
 
-### 6.2 NIRS module pin count (estimate)
+### 6.3 NIRS module pin count (estimate)
 
 | Block | Interface | Pins required |
 |---|---|---|
@@ -236,7 +247,7 @@ When using an external ADC, the **noise advantage of STM32 internal ADC disappea
 | Sync/timing | Timer trigger | 1 |
 | **NIRS total** | | **~6–8 pins** |
 
-### 6.3 Ultrasound module pin count (estimate, A-mode single element)
+### 6.4 Ultrasound module pin count (estimate, A-mode single element)
 
 | Block | Interface | Pins required |
 |---|---|---|
@@ -247,71 +258,48 @@ When using an external ADC, the **noise advantage of STM32 internal ADC disappea
 | **Ultrasound total** | | **~12–18 pins** (A-mode) |
 | **B-mode (array)** | | **far more — typically requires AFE chip like AFE5808A** |
 
-### 6.4 Recommended STM32F411 pin assignment (LQFP100)
-
-| Function | STM32F411 pin | Notes |
-|---|---|---|
-| AD9834 SPI1 SCK | PA5 | SPI1 |
-| AD9834 SPI1 MOSI | PA7 | SPI1 |
-| AD9834 FSYNC (CS) | PA4 | SPI1 NSS, manual control |
-| AD9834 RESET | PB0 | GPIO |
-| AD9834 FSELECT | PB1 | GPIO |
-| AD9834 PSELECT | PB2 | GPIO |
-| External ADC SPI2 SCK | PB13 | SPI2 |
-| External ADC SPI2 MISO | PB14 | SPI2 |
-| External ADC SPI2 MOSI | PB15 | SPI2 |
-| External ADC CS | PB12 | SPI2 NSS |
-| External ADC DRDY | PA0 | EXTI interrupt |
-| AD8302 VMAG (backup direct read) | PA1 (ADC1_IN1) | If skip external ADC |
-| AD8302 VPHS (backup direct read) | PA2 (ADC1_IN2) | If skip external ADC |
-| VCCS enable | PC4 | GPIO |
-| Status LED green | PC13 | GPIO |
-| Button | PC14 | GPIO with EXTI |
-| ESP32 UART TX | PA9 (USART1_TX) | UART1 |
-| ESP32 UART RX | PA10 (USART1_RX) | UART1 |
-| ESP32 reset | PC15 | GPIO |
-| SWD debug | PA13 (SWDIO), PA14 (SWCLK) | Reserved |
-
-> [!note] This is preliminary
-> Final pin assignment depends on:
-> - Whether external ADC is used (highly recommended)
-> - PCB layout constraints (route SPI traces away from analog)
-> - NIRS and Ultrasound modules added later
-> - DMA channel availability (SPI1+ADC+SPI2 should be on different DMA streams)
+> [!note] Pins left on the ESP32-S3
+> After the EIM, ADS1115, power-control and USB assignments, a limited number of free GPIOs remains for NIRS/Ultrasound. A fast ultrasound ADC (parallel/LVDS, ≥ 40 MSPS) will **not** fit on the same module; it needs its own board and a different interface (a new decision, not made yet).
 
 ---
 
-## 7. Power Architecture Overview
+## 7. Power Architecture Overview (Rev 0.5)
 
 ```
-USB 5V or Li-ion 3.7V (battery)
-         │
-         ├─► ADP2303 Buck → 5V system bus (digital, MCU, ESP32)
-         │
-         ├─► ADP5070 Boost+Inverter → ±5V raw
-         │       │
-         │       ├─► ADP7142 LDO → +5V_AVDD (clean analog: AD8014, AD8130, AD8066, AD8302)
-         │       └─► ADP7182 LDO → −5V_AVDD (clean analog)
-         │
-         ├─► ADP7118 LDO → +3.3V_AVDD (AD9834 AVDD, AD8302 VPS)
-         │
-         └─► TPS7A2033 LDO → +3.3V digital (MCU, ESP32)
+3S Li-ion 9–12.6 V ► J1 XT30 ► F1 PPTC 1.1 A ► D1 SS24 ► VIN_PROT (D2 SMBJ15A)
+        │
+        ▼
+ U1 ADP2303-5.0 buck (700 kHz; UVLO R1 60.4k / R2 10k: start 8.52 V, stop 7.82 V)
+        │  5V_SYS  (≈ 0.93–0.99 A max;  USB-C VBUS joins through D4 DFLS240)
+        ├─► U3 LDL1117S33R ─► +3V3_MCU  (ESP32-S3 + ADS1115)
+        ├─► U4 ADP7118-3.3  ─► +3.3V    (J5-4: AD9834 DVDD, 48 MHz XO)
+        └─► U5 ADP5070 (1.2 MHz, ±6.5 V raw)
+                 ├─► L4/R23/C33 ► U6 ADP7142-5.0 ─► +5VA (J5-18, ≈ 140 mA)
+                 │                                   └─► U8 TPS7A2033 ─► +3.3AV (J5-1, ≈ 8 mA)
+                 └─► L5/R24/C36 ► U7 ADP7182-5.0 ─► −5VA (J5-28, ≈ 105 mA)
 ```
+
+| Item | Value / note |
+|---|---|
+| Feedback dividers | boost 820k/115k → +6.504 V; inverter 1.15M/126k to VREF → −6.502 V |
+| ±5VA only | the VCCS runs from ±5VA; the earlier ±12 V rail idea is dropped (headroom must be confirmed on the bench 🟠) |
+| EN1 threshold | 2.42 V (the older "2.45 V" statement in the Rev 0.4 netlist doc is a known stale line) |
+| Spurs to avoid | ADP5070 1.2 MHz and 2.4 MHz, ADP2303 595–805 kHz band (±20 kHz around each at the DDS sweep points) |
+| ADP7182 PSRR | only ≈ 32 dB at 1 MHz → local RC/ferrite filtering, measure |
+| Full details | Board 1 Rev 0.4 netlist doc, `PSU_Rev0.5_delta.md`, artifact "MAMS Board 1 PSU Rev 0.5" |
 
 **Decoupling rules (for MHz-range analog):**
-- Each IC supply pin: 100 nF C0G/NP0 (close, < 2 mm) + 1 µF X7R + 10 µF bulk
-- Supply pour planes, not just traces
-- Keep DGND and AGND on separate copper pours, joined at a single star point near the ADC
+- Each IC supply pin: 100 nF C0G/X7R close (< 2 mm) + 10 µF bulk where the schematic has it; C0G/NP0 for anything in the signal path.
+- **Ground:** a single GND plane, with the star/bridge point (0 Ω `R_GND_BRIDGE` on Board 2). v1.0 asked for separate DGND/AGND pours joined near the ADC; the current board does **not** split grounds (boards share GND through J5).
 
 ---
-
 ## 8. Module Independence & Inter-module Coupling
 
 > [!tip] Design principle
 > Each module (EIM, NIRS, US) should be **electrically independent** at the analog level — they share only:
 > - Power supply (well-decoupled per module)
 > - MCU SPI/I²C/UART (isolated by IC's chip-select)
-> - Common ground reference (single-point AGND star)
+> - Common ground reference (single GND plane with a star/bridge point; see §7)
 
 Specifically avoid:
 - EIM 3 MHz coupling into NIRS photodiode (use shielded photodiode head)
@@ -320,6 +308,9 @@ Specifically avoid:
 
 ---
 
+Timing rule adopted for the single-MCU design: **WiFi/BLE bursts and EIM acquisition are sequential, never concurrent** — acquire (sweep + average ADS1115), then transmit.
+
+---
 ## 9. Calibration & Verification Strategy
 
 ### 9.1 Bench calibration (mandatory before any human testing)
@@ -332,50 +323,64 @@ Specifically avoid:
 | Series RC | 1 kΩ + 1 nF, 1 kΩ + 10 nF | Phase accuracy at known impedance |
 | Cole-Cole phantom | Banana, beef, agar phantom | Realistic biological-like load |
 
-### 9.2 Calibration procedure
-1. Measure each known load → record raw VMAG, VPHS
-2. Compute calibration coefficients α₁, α₂, offsets per AD8302 datasheet equations
-3. Store in MCU non-volatile memory
-4. Apply correction in firmware before reporting Z
+### 9.2 Calibration procedure (Three-Reference Calibration, TRC)
+1. Measure three known RC loads spanning the expected range → record raw VMAG, VPHS (ADS1115, averaged)
+2. Build a quadratic (Lagrange) mapping for gain and for phase from raw to true values, per frequency point
+3. Store coefficients in ESP32-S3 non-volatile memory
+4. Apply the correction in firmware before reporting |Z|, θ, R, X
+5. Re-check with a fourth load not used in the fit
 
 ---
-
 ## 10. Development Roadmap & Status
 
 | Phase | Status | Description |
 |---|---|---|
-| 1. EIM signal chain — schematic | 🟡 In progress | DDS + LPF + AD8130 + AD8014/AD8066 + VCCS + AD8302 — under review |
-| 2. EIM PCB v1 | ⏳ Planned | Single-layer or 4-layer mixed-signal PCB |
-| 3. EIM bench calibration | ⏳ Planned | Known R / RC loads |
-| 4. EIM phantom test | ⏳ Planned | Agar/banana phantoms |
-| 5. NIRS module — schematic | ⏳ Not started | Wavelength selection, TIA design |
-| 6. Ultrasound module — schematic | ⏳ Not started | Decide A-mode vs B-mode |
-| 7. MCU firmware integration | ⏳ Not started | RTOS, BLE/WiFi data pipeline |
-| 8. Mechanical / handheld housing | ⏳ Not started | Probe ergonomics |
-| 9. Pre-clinical safety validation | ⏳ Future | IEC 60601 review |
-| 10. Human pilot testing | ⏳ Future | After supervisor + safety approval |
+| 1. EIM signal chain — schematic | ✅ Done (Rev 1.0, 19-Apr-2026) | AD9834 → AD8130 → AD8014 → LPF → VCCS → V/I sense → AD8302; open review items listed in [[ModuleEIM]] |
+| 2. EIM PCB v1 | 🟡 Drawn (4-layer) | final order placed Sep 2026 (JLCPCB / Digikey); changes since then (48 MHz XO) are BOM-only |
+| 3. Board 1 (PSU + MCU) design | 🟡 Documented (Rev 0.4 netlist, Rev 0.5 power design) | not yet drawn in KiCad |
+| 4. LTSpice validation | 🟡 VCCS + sense chain validated (< 1 % current error); upstream gains and full-chain `.ac` still open | |
+| 5. EIM bench bring-up and calibration | ⏳ Next | dummy RC loads, TRC |
+| 6. EIM phantom test | ⏳ Planned | agar/banana phantoms |
+| 7. NIRS module — schematic | ⏳ Not started | wavelength selection, TIA design |
+| 8. Ultrasound module — schematic | ⏳ Not started | A-mode vs B-mode |
+| 9. MCU firmware integration | ⏳ Not started | AD9834 control, ADS1115, sweep, TRC, BLE/WiFi pipeline |
+| 10. Mechanical / handheld housing | ⏳ Not started | probe ergonomics |
+| 11. Pre-clinical safety validation | ⏳ Future | IEC 60601 review, isolation, single-fault analysis |
+| 12. Human pilot testing | ⏳ Future | only after supervisor + safety approval |
+
+Milestone: thesis **defense June 2027**.
 
 ---
 
 ## 11. Risks & Open Issues
 
-| Risk | Impact | Mitigation |
+| Risk | Impact | Mitigation / status |
 |---|---|---|
-| 3 MHz EIM is sensitive to PCB parasitics | Reduced accuracy at high frequency | Tight layout, ground plane, short traces, controlled impedance |
-| Cable & electrode parasitic capacitance | Phase error at 3 MHz | Use shielded cables, calibrate with electrodes attached |
-| Skin-fat layer variability | EIM reading varies with subject | Use Ultrasound to normalize fat thickness |
-| AD8302 cannot distinguish positive/negative phase | Sign ambiguity | Use known reference resistor for sign info, or use I/Q demodulation as alternative |
-| ESP32 RF noise into EIM analog | SNR degradation | Place ESP32 antenna far from analog, use shielded section |
-| Patient safety (any leakage > limit) | Critical safety hazard | DC-blocking caps mandatory, current-limit resistors, isolation review |
-| AD8014/AD8066 stability at 3 MHz | Oscillation | Decouple supplies aggressively, follow datasheet feedback resistor |
+| 3 MHz EIM is sensitive to PCB parasitics | accuracy at high frequency | tight layout, solid GND, short loops, bench calibration |
+| Cable & electrode parasitic capacitance | phase error at 3 MHz | shielded/short cables, calibrate with electrodes attached |
+| Skin-fat layer variability | EIM varies per subject | Ultrasound to normalize fat thickness |
+| AD8302 gives |θ| only | sign ambiguity | sign assumed negative (capacitive), IQ/FFT later |
+| **Patient safety / no isolation** | critical | no human test on USB, add isolation + single-fault analysis, supervisor approval 🔴 |
+| ±5VA headroom for the VCCS | clipped peaks at low load impedance | bench test 50 Ω – 5 kΩ 🟠 |
+| ADP5070 compensation and ripple on the ±5VA rails | spurs into VMAG/VPHS | measure, avoid ±20 kHz around 1.2/2.4 MHz, tune if needed 🟠 |
+| ADP7182 PSRR ≈ 32 dB at 1 MHz | ripple on −5VA | RC/ferrite filter, measure 🟠 |
+| +5VA current budget (≈ 140 mA) | LDO dissipation | confirm in bench |
+| LDL1117 thermal | heating at 5V → 3.3V | check power dissipation after layout 🟠 |
+| AD8130 gain/PD mismatches on the DDS sheet (RF/RG ≈ 3 vs "2", PD pull-up rail) | wrong amplitude / enable | check schematic 🟠 |
+| 48 MHz XO (ASDMB) not yet datasheet-checked | clock level/current | read the datasheet 🟠 |
+| BOM gaps (22 µF/25 V 1210 enough for 2 boards, ESP32 module not in BOM file, AD8066/AD8130 quantities) | build delay | review the BOM against Rev 0.4 🟠 |
+| AD8014/AD8066 stability at 3 MHz | oscillation | decoupling, datasheet feedback R, probe test points |
+| ESP32 RF noise into EIM analog | SNR | sequential WiFi/EIM operation, antenna away from analog |
 
 ---
 
 ## 12. Related Documents
 
-- [[ModuleEIM]] — Detailed EIM hardware design
+- [[ModuleEIM]] — Detailed EIM hardware design (v2.0)
 - [[ModuleNIRS]] — Detailed NIRS hardware design
 - [[ModuleUltrasound]] — Detailed Ultrasound hardware design
+- Board 1 documents: `MAMS_Board1_Schematic_Rev0.4.md`, `PSU_Rev0.5_delta.md`, artifact "MAMS Board 1 PSU Rev 0.5"
+- EIM KiCad schematic Rev 1.0: `EIM_Module.pdf`
 - IEC 60601-1 (general safety standard)
 - IEC 60601-2-40 (EMG/evoked response — closest particular standard for EIM)
 - IEC 60601-2-37 (medical ultrasound)
@@ -388,5 +393,5 @@ Specifically avoid:
 
 ---
 
-**Document version:** 1.0 — initial knowledge consolidation
-**Last updated:** 2026-05-01
+**Document version:** 2.0 — rewritten to the current architecture (ESP32-S3 + ADS1115, two-board stack)
+**Last updated:** 2026-12-20
