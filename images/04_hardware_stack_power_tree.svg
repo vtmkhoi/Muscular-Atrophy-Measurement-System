@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 600" width="1100" height="600" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="600" rx="16" fill="#f8fafc" stroke="#d5dde8"/>
+  <text x="550" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">Hardware: two stacked boards, one power tree</text>
+  <text x="550" y="60" text-anchor="middle" font-size="13" fill="#64748b">Board 1 (PSU + MCU) plugs directly onto Board 2 (EIM) through J5, a 28-pin 2 mm connector, no cable.</text>
+
+  <rect x="20" y="78" width="1060" height="372" rx="14" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5" stroke-dasharray="8 5"/>
+  <text x="36" y="100" font-size="13" font-weight="700" fill="#9a3412">BOARD 1 · PSU + MCU</text>
+
+  <g font-size="13" text-anchor="middle">
+    <rect x="36" y="238" width="130" height="80" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1.8"/>
+    <text x="101" y="264" font-weight="700" fill="#78350f" font-size="14">3S Li-ion</text>
+    <text x="101" y="283" fill="#1f2937">9.0 – 12.6 V</text>
+    <text x="101" y="301" fill="#64748b" font-size="11.5">pack with BMS · XT30</text>
+
+    <rect x="196" y="238" width="150" height="80" rx="10" fill="#ffedd5" stroke="#c2410c" stroke-width="1.8"/>
+    <text x="271" y="264" font-weight="700" fill="#9a3412" font-size="14">Input protection</text>
+    <text x="271" y="283" fill="#1f2937">PPTC 1.1 A · SS24</text>
+    <text x="271" y="301" fill="#1f2937">SMBJ15A TVS</text>
+
+    <rect x="376" y="238" width="150" height="80" rx="10" fill="#ffedd5" stroke="#c2410c" stroke-width="1.8"/>
+    <text x="451" y="264" font-weight="700" fill="#9a3412" font-size="14">ADP2303-5.0</text>
+    <text x="451" y="283" fill="#1f2937">buck → 5V_SYS</text>
+    <text x="451" y="301" fill="#64748b" font-size="11.5">700 kHz · UVLO ~8.5 V</text>
+
+    <!-- branches (top to bottom): MCU rail, analog supply, 3.3 V digital -->
+    <rect x="566" y="112" width="190" height="68" rx="10" fill="#ffedd5" stroke="#c2410c" stroke-width="1.8"/>
+    <text x="661" y="136" font-weight="700" fill="#9a3412" font-size="14">LDL1117S33R</text>
+    <text x="661" y="155" fill="#1f2937" font-size="12.5">+3V3_MCU</text>
+    <text x="661" y="171" fill="#64748b" font-size="11.5">ESP32-S3 + ADS1115</text>
+
+    <rect x="566" y="200" width="190" height="80" rx="10" fill="#ffedd5" stroke="#c2410c" stroke-width="1.8"/>
+    <text x="661" y="226" font-weight="700" fill="#9a3412" font-size="14">ADP5070</text>
+    <text x="661" y="245" fill="#1f2937" font-size="12.5">boost +6.5 V / invert −6.5 V</text>
+    <text x="661" y="264" fill="#64748b" font-size="11.5">1.2 MHz · EN2 ← ESP32 IO38</text>
+
+    <rect x="566" y="330" width="190" height="68" rx="10" fill="#ffedd5" stroke="#c2410c" stroke-width="1.8"/>
+    <text x="661" y="354" font-weight="700" fill="#9a3412" font-size="14">ADP7118-3.3</text>
+    <text x="661" y="373" fill="#1f2937" font-size="12.5">+3.3V</text>
+    <text x="661" y="389" fill="#64748b" font-size="11.5">AD9834 DVDD + 48 MHz XO</text>
+
+    <rect x="786" y="200" width="110" height="80" rx="10" fill="#ffedd5" stroke="#c2410c" stroke-width="1.8"/>
+    <text x="841" y="226" font-weight="700" fill="#9a3412" font-size="14">LC pre-filter</text>
+    <text x="841" y="245" fill="#1f2937" font-size="12.5">4.7 µH + 1 Ω</text>
+    <text x="841" y="262" fill="#1f2937" font-size="12.5">+ 10 µF</text>
+
+    <rect x="926" y="112" width="140" height="64" rx="10" fill="#ffedd5" stroke="#c2410c" stroke-width="1.8"/>
+    <text x="996" y="136" font-weight="700" fill="#9a3412" font-size="14">TPS7A2033</text>
+    <text x="996" y="156" fill="#1f2937" font-size="12.5">+3.3AV (from +5VA)</text>
+
+    <rect x="926" y="196" width="140" height="64" rx="10" fill="#ffedd5" stroke="#c2410c" stroke-width="1.8"/>
+    <text x="996" y="220" font-weight="700" fill="#9a3412" font-size="14">ADP7142-5.0</text>
+    <text x="996" y="240" fill="#1f2937" font-size="12.5">+5V_ANA (+5VA)</text>
+
+    <rect x="926" y="288" width="140" height="64" rx="10" fill="#ffedd5" stroke="#c2410c" stroke-width="1.8"/>
+    <text x="996" y="312" font-weight="700" fill="#9a3412" font-size="14">ADP7182-5.0</text>
+    <text x="996" y="332" fill="#1f2937" font-size="12.5">−5V_ANA (−5VA)</text>
+
+    <rect x="376" y="124" width="150" height="62" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+    <text x="451" y="148" font-weight="700" fill="#334155" font-size="13.5">USB-C</text>
+    <text x="451" y="167" fill="#64748b" font-size="11.5">flash / debug / 5 V OR-ing</text>
+  </g>
+
+  <g stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)">
+    <path d="M166 278 L192 278"/><path d="M346 278 L372 278"/>
+    <path d="M451 186 L451 234"/>
+    <path d="M526 262 C 546 262 546 146 562 146"/>
+    <path d="M526 278 C 544 278 544 240 562 240"/>
+    <path d="M526 294 C 546 294 546 364 562 364"/>
+    <path d="M756 240 L782 240"/>
+    <path d="M896 232 C 910 232 910 228 922 228"/>
+    <path d="M896 252 C 910 252 910 320 922 320"/>
+    <path d="M996 196 L996 180"/>
+  </g>
+
+  <!-- J5 -->
+  <rect x="20" y="468" width="1060" height="58" rx="12" fill="#1e293b"/>
+  <text x="550" y="492" text-anchor="middle" font-size="15" font-weight="700" fill="#f8fafc">J5 · 28-pin, 2 × 14, 2.00 mm stacking connector</text>
+  <text x="550" y="512" text-anchor="middle" font-size="12.5" fill="#cbd5e1">+3.3AV · +3.3V · +5VA · −5VA · AD9834 SPI + FSELECT/PSELECT/SLEEP/RESET · VMAG · VPHS · GND (most pins)</text>
+  <g stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="5 4" fill="none" marker-end="url(#g)">
+    <path d="M661 398 L661 464"/>
+    <path d="M996 352 L996 464"/>
+    <path d="M1066 228 C 1084 228 1084 440 1052 464"/>
+    <path d="M1066 144 C 1098 144 1098 440 1068 464"/>
+  </g>
+
+  <rect x="20" y="540" width="1060" height="48" rx="12" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+  <text x="550" y="569" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">BOARD 2 · EIM module (DDS → filter → VCCS → electrodes → sense → AD8302)</text>
+  <path d="M550 526 L550 538" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+</svg>

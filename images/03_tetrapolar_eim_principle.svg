@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="r" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/>
+    </marker>
+    <linearGradient id="musc" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e48c90"/>
+      <stop offset="1" stop-color="#c85d63"/>
+    </linearGradient>
+  </defs>
+  <rect width="1000" height="560" rx="16" fill="#f8fafc" stroke="#d5dde8"/>
+  <text x="500" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">How EIM works: four-electrode (tetrapolar) measurement</text>
+
+  <!-- tissue block -->
+  <rect x="120" y="150" width="760" height="40" fill="#fde7d3" stroke="#d9a77c"/>
+  <text x="130" y="175" font-size="12" fill="#8a5a2b">skin + fat</text>
+  <rect x="120" y="190" width="760" height="190" fill="url(#musc)" stroke="#a84e55"/>
+  <!-- fibres (parallel to surface for illustration) -->
+  <g stroke="#f4b6b8" stroke-width="1.5" opacity="0.8">
+    <line x1="125" y1="215" x2="875" y2="215"/><line x1="125" y1="245" x2="875" y2="245"/>
+    <line x1="125" y1="275" x2="875" y2="275"/><line x1="125" y1="305" x2="875" y2="305"/>
+    <line x1="125" y1="335" x2="875" y2="335"/><line x1="125" y1="365" x2="875" y2="365"/>
+  </g>
+  <text x="140" y="372" font-size="12" fill="#fff" font-weight="600">skeletal muscle (fibres drawn along the electrode line for illustration)</text>
+
+  <!-- current field lines -->
+  <g fill="none" stroke="#dc2626" stroke-width="2" opacity="0.9">
+    <path d="M250 150 C 250 235 750 235 750 150" marker-end="url(#r)"/>
+    <path d="M250 150 C 250 290 750 290 750 150" marker-end="url(#r)" opacity="0.8"/>
+    <path d="M250 150 C 250 345 750 345 750 150" marker-end="url(#r)" opacity="0.6"/>
+  </g>
+  <text x="500" y="262" text-anchor="middle" font-size="13" fill="#fff" font-weight="700">injected current I (weak, high-frequency AC)</text>
+
+  <!-- electrodes -->
+  <g>
+    <rect x="236" y="128" width="28" height="22" rx="4" fill="#fbbf24" stroke="#92400e" stroke-width="1.5"/>
+    <rect x="396" y="128" width="28" height="22" rx="4" fill="#38bdf8" stroke="#075985" stroke-width="1.5"/>
+    <rect x="576" y="128" width="28" height="22" rx="4" fill="#38bdf8" stroke="#075985" stroke-width="1.5"/>
+    <rect x="736" y="128" width="28" height="22" rx="4" fill="#fbbf24" stroke="#92400e" stroke-width="1.5"/>
+  </g>
+  <g font-size="12" font-weight="700" text-anchor="middle" fill="#0f172a">
+    <text x="250" y="144">I+</text><text x="410" y="144">V+</text>
+    <text x="590" y="144">V−</text><text x="750" y="144">I−</text>
+  </g>
+  <text x="250" y="118" text-anchor="middle" font-size="11" fill="#92400e">outer · inject</text>
+  <text x="750" y="118" text-anchor="middle" font-size="11" fill="#92400e">outer · inject</text>
+  <text x="500" y="108" text-anchor="middle" font-size="11" fill="#075985">inner · sense</text>
+
+  <!-- voltmeter bracket -->
+  <path d="M410 128 L410 84 L590 84 L590 128" fill="none" stroke="#075985" stroke-width="2" stroke-dasharray="5 3"/>
+  <text x="500" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="#075985">V = measured voltage</text>
+
+  <!-- why tetrapolar -->
+  <rect x="120" y="396" width="760" height="40" rx="8" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="500" y="421" text-anchor="middle" font-size="13" fill="#312e81">Why four electrodes: the inner pair draws almost no current, so electrode-skin contact impedance largely drops out of the result.</text>
+
+  <!-- equations -->
+  <rect x="30" y="452" width="440" height="92" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="48" y="478" font-size="14" font-weight="700" fill="#0f172a">Phasor maths</text>
+  <text x="48" y="502" font-size="14" fill="#1f2937" font-family="Consolas, Menlo, monospace">Z = V / I = R + jX</text>
+  <text x="48" y="522" font-size="14" fill="#1f2937" font-family="Consolas, Menlo, monospace">|Z| = √(R² + X²)    θ = arctan(X / R)</text>
+  <text x="48" y="538" font-size="11" fill="#64748b">Muscle membranes are capacitive, so phase / reactance carry the structural information.</text>
+
+  <!-- equivalent circuit -->
+  <rect x="490" y="452" width="480" height="92" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="506" y="474" font-size="14" font-weight="700" fill="#0f172a">Tissue model (Cole-type, 3-element)</text>
+  <g stroke="#334155" stroke-width="2" fill="none" stroke-linejoin="round">
+    <path d="M515 506 L545 506 L545 490 L572 490"/>
+    <rect x="572" y="482" width="40" height="16" fill="#fff"/>
+    <path d="M612 490 L700 490 L700 506 L730 506"/>
+    <path d="M545 506 L545 524 L572 524"/>
+    <rect x="572" y="516" width="40" height="16" fill="#fff"/>
+    <path d="M612 524 L650 524"/>
+    <path d="M650 514 L650 534 M660 514 L660 534"/>
+    <path d="M660 524 L700 524 L700 506"/>
+  </g>
+  <circle cx="545" cy="506" r="3" fill="#334155"/><circle cx="700" cy="506" r="3" fill="#334155"/>
+  <text x="592" y="494" text-anchor="middle" font-size="11" fill="#334155" font-weight="600">R_e</text>
+  <text x="592" y="528" text-anchor="middle" font-size="11" fill="#334155" font-weight="600">R_i</text>
+  <text x="655" y="509" text-anchor="middle" font-size="11" fill="#334155" font-weight="600">C_m</text>
+  <text x="750" y="498" font-size="11.5" fill="#475569">R_e: extracellular path</text>
+  <text x="750" y="514" font-size="11.5" fill="#475569">R_i + C_m: intracellular +</text>
+  <text x="750" y="530" font-size="11.5" fill="#475569">membrane capacitance</text>
+</svg>
